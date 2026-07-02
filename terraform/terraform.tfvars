@@ -23,3 +23,4 @@ max_capacity = 5
 
 acm_certificate_arn = ""
 secret_key = "HospitalProductionSecretKey2026"
+domain_name = "hospital.example.com"

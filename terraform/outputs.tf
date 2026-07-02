@@ -64,3 +64,28 @@ output "security_group_database_id" {
   description = "Database security group ID"
   value       = aws_security_group.database_sg.id
 }
+
+output "cloudfront_distribution_id" {
+  description = "CloudFront distribution ID"
+  value       = aws_cloudfront_distribution.hospital_cdn.id
+}
+
+output "cloudfront_domain_name" {
+  description = "CloudFront distribution domain name"
+  value       = aws_cloudfront_distribution.hospital_cdn.domain_name
+}
+
+output "s3_bucket_name" {
+  description = "S3 bucket name for static assets"
+  value       = aws_s3_bucket.static_assets.id
+}
+
+output "route53_zone_id" {
+  description = "Route 53 hosted zone ID"
+  value       = aws_route53_zone.hospital_zone.id
+}
+
+output "waf_web_acl_arn" {
+  description = "WAF Web ACL ARN"
+  value       = aws_wafv2_web_acl.hospital_waf.arn
+}

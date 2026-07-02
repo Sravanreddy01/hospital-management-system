@@ -103,6 +103,9 @@ aws ecs wait services-stable \
 # Get ALB DNS name
 ALB_DNS=$(aws elbv2 describe-load-balancers --names hospital-alb --region $AWS_REGION --query 'LoadBalancers[0].DNSName' --output text 2>/dev/null || echo "N/A")
 
+# Get CloudFront distribution ID (if deployed)
+CLOUDFRONT_ID=$(aws cloudfront list-distributions --region $AWS_REGION --query "DistributionList.Items[?contains(DomainName, 'hospital')].Id" --output text 2>/dev/null || echo "N/A")
+
 echo -e "${GREEN}========================================${NC}"
 echo -e "${GREEN}Deployment completed successfully!${NC}"
 echo -e "${GREEN}========================================${NC}"
@@ -111,5 +114,9 @@ echo -e "Cluster: $CLUSTER_NAME"
 echo -e "Service: $SERVICE_NAME"
 if [ "$ALB_DNS" != "N/A" ]; then
     echo -e "Application URL: http://$ALB_DNS"
+fi
+if [ "$CLOUDFRONT_ID" != "N/A" ]; then
+    echo -e "CloudFront Distribution ID: $CLOUDFRONT_ID"
+    echo -e "To invalidate cache, run: ./scripts/invalidate-cloudfront.sh $CLOUDFRONT_ID"
 fi
 echo -e "${GREEN}========================================${NC}"

@@ -4,6 +4,16 @@ provider "aws" {
   region = var.aws_region
 }
 
+terraform {
+  required_version = ">= 1.0"
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 5.0"
+    }
+  }
+}
+
 # VPC
 resource "aws_vpc" "hospital_vpc" {
   cidr_block           = var.vpc_cidr
@@ -472,6 +482,313 @@ resource "aws_appautoscaling_policy" "cpu_scaling_policy" {
     scale_in_cooldown  = 300
     scale_out_cooldown = 300
   }
+}
+
+# S3 Bucket for Static Assets
+resource "aws_s3_bucket" "static_assets" {
+  bucket = "${var.project_name}-static-assets-${var.environment}"
+  
+  tags = {
+    Name        = "${var.project_name}-static-assets"
+    Environment = var.environment
+  }
+}
+
+resource "aws_s3_bucket_versioning" "static_assets_versioning" {
+  bucket = aws_s3_bucket.static_assets.id
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+resource "aws_s3_bucket_public_access_block" "static_assets_block" {
+  bucket = aws_s3_bucket.static_assets.id
+  
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+resource "aws_s3_bucket_policy" "static_assets_policy" {
+  bucket = aws_s3_bucket.static_assets.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid       = "AllowCloudFrontAccess"
+        Effect    = "Allow"
+        Principal = {
+          Service = "cloudfront.amazonaws.com"
+        }
+        Action    = "s3:GetObject"
+        Resource  = "${aws_s3_bucket.static_assets.arn}/*"
+        Condition = {
+          StringEquals = {
+            "AWS:SourceArn" = aws_cloudfront_distribution.hospital_cdn.arn
+          }
+        }
+      }
+    ]
+  })
+}
+
+# ACM Certificate
+resource "aws_acm_certificate" "hospital_cert" {
+  domain_name       = var.domain_name
+  validation_method = "DNS"
+
+  subject_alternative_names = [
+    "*.${var.domain_name}"
+  ]
+
+  tags = {
+    Name        = "${var.project_name}-certificate"
+    Environment = var.environment
+  }
+
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+
+resource "aws_acm_certificate_validation" "hospital_cert_validation" {
+  certificate_arn         = aws_acm_certificate.hospital_cert.arn
+  validation_record_fqdns = [for record in aws_route53_record.cert_validation : record.fqdn]
+}
+
+# Route 53 Hosted Zone
+resource "aws_route53_zone" "hospital_zone" {
+  name = var.domain_name
+
+  tags = {
+    Name        = "${var.project_name}-hosted-zone"
+    Environment = var.environment
+  }
+}
+
+resource "aws_route53_record" "cert_validation" {
+  for_each = {
+    for dvo in aws_acm_certificate.hospital_cert.domain_validation_options : dvo.domain_name => {
+      name   = dvo.resource_record_name
+      record = dvo.resource_record_value
+      type   = dvo.resource_record_type
+    }
+  }
+
+  allow_overwrite = true
+  name            = each.value.name
+  records         = [each.value.record]
+  ttl             = 60
+  type            = each.value.type
+  zone_id         = aws_route53_zone.hospital_zone.id
+}
+
+resource "aws_route53_record" "hospital_a_record" {
+  zone_id = aws_route53_zone.hospital_zone.id
+  name    = var.domain_name
+  type    = "A"
+
+  alias {
+    name                   = aws_cloudfront_distribution.hospital_cdn.domain_name
+    zone_id                = aws_cloudfront_distribution.hospital_cdn.hosted_zone_id
+    evaluate_target_health = true
+  }
+}
+
+# CloudFront Distribution
+resource "aws_cloudfront_distribution" "hospital_cdn" {
+  enabled             = true
+  is_ipv6_enabled     = true
+  comment             = "${var.project_name} CDN Distribution"
+  default_root_object = "index.html"
+
+  origin {
+    domain_name = aws_lb.hospital_alb.dns_name
+    origin_id   = "alb-origin"
+
+    custom_origin_config {
+      http_port              = 80
+      https_port             = 443
+      origin_protocol_policy = "https-only"
+      origin_ssl_protocols   = ["TLSv1.2"]
+    }
+  }
+
+  origin {
+    domain_name = aws_s3_bucket.static_assets.bucket_regional_domain_name
+    origin_id   = "s3-origin"
+
+    s3_origin_config {
+      origin_access_identity = aws_cloudfront_origin_access_identity.oai.cloudfront_access_identity_path
+    }
+  }
+
+  default_cache_behavior {
+    allowed_methods  = ["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"]
+    cached_methods  = ["GET", "HEAD"]
+    target_origin_id = "alb-origin"
+
+    forwarded_values {
+      query_string = false
+      headers      = ["Host", "Origin", "Referer", "User-Agent"]
+      cookies {
+        forward = "none"
+      }
+    }
+
+    viewer_protocol_policy = "redirect-to-https"
+    min_ttl                = 0
+    default_ttl            = 3600
+    max_ttl                = 86400
+    compress               = true
+  }
+
+  ordered_cache_behavior {
+    path_pattern     = "/static/*"
+    allowed_methods  = ["GET", "HEAD"]
+    cached_methods  = ["GET", "HEAD"]
+    target_origin_id = "s3-origin"
+
+    forwarded_values {
+      query_string = false
+      cookies {
+        forward = "none"
+      }
+    }
+
+    viewer_protocol_policy = "redirect-to-https"
+    min_ttl                = 0
+    default_ttl            = 86400
+    max_ttl                = 31536000
+    compress               = true
+  }
+
+  viewer_certificate {
+    acm_certificate_arn      = aws_acm_certificate.hospital_cert.arn
+    ssl_support_method      = "sni-only"
+    minimum_protocol_version = "TLSv1.2_2021"
+  }
+
+  restrictions {
+    geo_restriction {
+      restriction_type = "none"
+    }
+  }
+
+  custom_error_response {
+    error_code         = 404
+    response_code      = 200
+    response_page_path = "/index.html"
+  }
+
+  custom_error_response {
+    error_code         = 403
+    response_code      = 200
+    response_page_path = "/index.html"
+  }
+
+  tags = {
+    Name        = "${var.project_name}-cdn"
+    Environment = var.environment
+  }
+}
+
+resource "aws_cloudfront_origin_access_identity" "oai" {
+  comment = "${var.project_name} OAI"
+}
+
+# WAF Web ACL
+resource "aws_wafv2_web_acl" "hospital_waf" {
+  name        = "${var.project_name}-waf"
+  description = "WAF for Hospital Management System"
+  scope       = "REGIONAL"
+
+  default_action {
+    allow {}
+  }
+
+  rule {
+    name     = "AWSManagedRulesCommonRuleSet"
+    priority = 1
+
+    override_action {
+      none {}
+    }
+
+    statement {
+      managed_rule_group_statement {
+        name        = "AWSManagedRulesCommonRuleSet"
+        vendor_name = "AWS"
+      }
+    }
+
+    visibility_config {
+      cloudwatch_metrics_enabled = true
+      metric_name               = "CommonRuleSet"
+      sampled_requests_enabled   = true
+    }
+  }
+
+  rule {
+    name     = "AWSManagedRulesKnownBadInputsRuleSet"
+    priority = 2
+
+    override_action {
+      none {}
+    }
+
+    statement {
+      managed_rule_group_statement {
+        name        = "AWSManagedRulesKnownBadInputsRuleSet"
+        vendor_name = "AWS"
+      }
+    }
+
+    visibility_config {
+      cloudwatch_metrics_enabled = true
+      metric_name               = "KnownBadInputsRuleSet"
+      sampled_requests_enabled   = true
+    }
+  }
+
+  rule {
+    name     = "RateLimitRule"
+    priority = 3
+
+    action {
+      block {}
+    }
+
+    statement {
+      rate_based_statement {
+        limit              = 2000
+        aggregate_key_type = "IP"
+      }
+    }
+
+    visibility_config {
+      cloudwatch_metrics_enabled = true
+      metric_name               = "RateLimitRule"
+      sampled_requests_enabled   = true
+    }
+  }
+
+  visibility_config {
+    cloudwatch_metrics_enabled = true
+    metric_name               = "${var.project_name}-waf"
+    sampled_requests_enabled   = true
+  }
+
+  tags = {
+    Name        = "${var.project_name}-waf"
+    Environment = var.environment
+  }
+}
+
+resource "aws_wafv2_web_acl_association" "hospital_waf_association" {
+  resource_arn = aws_cloudfront_distribution.hospital_cdn.arn
+  web_acl_arn  = aws_wafv2_web_acl.hospital_waf.arn
 }
 
 # Outputs
