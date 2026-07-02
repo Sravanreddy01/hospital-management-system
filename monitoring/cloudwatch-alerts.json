@@ -1,0 +1,12 @@
+{
+  "AlarmName": "Hospital-High-Error-Rate",
+  "AlarmDescription": "Alert when error rate exceeds 5%",
+  "MetricName": "ErrorRate",
+  "Namespace": "HospitalManagement",
+  "Statistic": "Average",
+  "Period": 300,
+  "EvaluationPeriods": 2,
+  "Threshold": 5,
+  "ComparisonOperator": "GreaterThanThreshold",
+  "TreatMissingData": "notBreaching"
+}
