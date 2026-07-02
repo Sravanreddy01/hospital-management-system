@@ -3,6 +3,12 @@
 variable "aws_region" {
   description = "AWS region for deployment"
   type        = string
+  default     = "ap-south-1"
+}
+
+variable "cloudfront_region" {
+  description = "AWS region required for CloudFront ACM certificates and WAF"
+  type        = string
   default     = "us-east-1"
 }
 
@@ -39,7 +45,7 @@ variable "private_subnet_cidrs" {
 variable "availability_zones" {
   description = "Availability zones for subnets"
   type        = list(string)
-  default     = ["us-east-1a", "us-east-1b"]
+  default     = ["ap-south-1a", "ap-south-1b"]
 }
 
 variable "db_username" {
@@ -100,12 +106,6 @@ variable "max_capacity" {
   description = "Maximum capacity for auto scaling"
   type        = number
   default     = 10
-}
-
-variable "acm_certificate_arn" {
-  description = "ACM certificate ARN for HTTPS"
-  type        = string
-  default     = ""
 }
 
 variable "secret_key" {

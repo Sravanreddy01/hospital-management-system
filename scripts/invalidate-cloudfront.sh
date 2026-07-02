@@ -5,8 +5,8 @@
 
 set -e
 
-AWS_REGION="ap-south-1"
 DISTRIBUTION_ID=$1
+PATHS=${2:-"/*"}
 
 if [ -z "$DISTRIBUTION_ID" ]; then
     echo "Usage: $0 <distribution-id>"
@@ -19,8 +19,7 @@ echo "Creating CloudFront invalidation for distribution: $DISTRIBUTION_ID"
 # Create invalidation for all paths
 INVALIDATION_ID=$(aws cloudfront create-invalidation \
     --distribution-id $DISTRIBUTION_ID \
-    --paths "/*" \
-    --region $AWS_REGION \
+    --paths "$PATHS" \
     --query 'Invalidation.Id' \
     --output text)
 
@@ -31,7 +30,6 @@ echo "Invalidation ID: $INVALIDATION_ID"
 echo "Waiting for invalidation to complete..."
 aws cloudfront wait invalidation-completed \
     --distribution-id $DISTRIBUTION_ID \
-    --id $INVALIDATION_ID \
-    --region $AWS_REGION
+    --id $INVALIDATION_ID
 
 echo "Invalidation completed successfully!"

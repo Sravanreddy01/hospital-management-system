@@ -28,8 +28,12 @@
 - ECS (Elastic Container Service)
 - RDS (Relational Database Service)
 - ALB (Application Load Balancer)
-- CloudWatch
-- Route 53 (optional, for custom domain)
+- CloudFront (CDN)
+- S3 (Static Assets Storage)
+- Route 53 (DNS Management)
+- ACM (SSL/TLS Certificates)
+- WAF (Web Application Firewall)
+- CloudWatch (Monitoring & Logging)
 
 ### Required AWS IAM Permissions
 ```json
@@ -48,7 +52,12 @@
         "iam:*",
         "vpc:*",
         "subnet:*",
-        "security-group:*"
+        "security-group:*",
+        "s3:*",
+        "cloudfront:*",
+        "route53:*",
+        "acm:*",
+        "wafv2:*"
       ],
       "Resource": "*"
     }

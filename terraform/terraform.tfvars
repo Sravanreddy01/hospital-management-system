@@ -1,4 +1,5 @@
 aws_region = "ap-south-1"
+cloudfront_region = "us-east-1"
 project_name = "hospital-management-system"
 environment = "prod"
 
@@ -21,6 +22,5 @@ service_desired_count = 2
 min_capacity = 1
 max_capacity = 5
 
-acm_certificate_arn = ""
 secret_key = "HospitalProductionSecretKey2026"
 domain_name = "hospital.example.com"

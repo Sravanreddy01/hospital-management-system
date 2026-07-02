@@ -17,6 +17,7 @@ ECR_REPO_NAME="hospital-management-system"
 CLUSTER_NAME="hospital-cluster"
 SERVICE_NAME="hospital-service"
 IMAGE_TAG=${1:-latest}
+STATIC_DIR="app/static"
 
 echo -e "${GREEN}Starting deployment process...${NC}"
 
@@ -100,11 +101,28 @@ aws ecs wait services-stable \
     --services $SERVICE_NAME \
     --region $AWS_REGION
 
+# Sync static assets to S3 if the Terraform bucket exists
+STATIC_BUCKET="${ECR_REPO_NAME}-static-assets-prod"
+if aws s3api head-bucket --bucket "$STATIC_BUCKET" >/dev/null 2>&1; then
+    print_status "Syncing static assets to S3 bucket: $STATIC_BUCKET"
+    aws s3 sync "$STATIC_DIR" "s3://$STATIC_BUCKET/static" \
+        --delete \
+        --cache-control "public,max-age=31536000,immutable" \
+        --region $AWS_REGION
+else
+    print_warning "Static assets bucket not found: $STATIC_BUCKET. Skipping S3 sync."
+fi
+
 # Get ALB DNS name
 ALB_DNS=$(aws elbv2 describe-load-balancers --names hospital-alb --region $AWS_REGION --query 'LoadBalancers[0].DNSName' --output text 2>/dev/null || echo "N/A")
 
 # Get CloudFront distribution ID (if deployed)
-CLOUDFRONT_ID=$(aws cloudfront list-distributions --region $AWS_REGION --query "DistributionList.Items[?contains(DomainName, 'hospital')].Id" --output text 2>/dev/null || echo "N/A")
+CLOUDFRONT_ID=$(aws cloudfront list-distributions --query "DistributionList.Items[?contains(Comment, '${ECR_REPO_NAME}')].Id | [0]" --output text 2>/dev/null || echo "N/A")
+
+if [ "$CLOUDFRONT_ID" != "N/A" ] && [ "$CLOUDFRONT_ID" != "None" ] && [ -n "$CLOUDFRONT_ID" ]; then
+    print_status "Invalidating CloudFront cache for distribution: $CLOUDFRONT_ID"
+    ./scripts/invalidate-cloudfront.sh "$CLOUDFRONT_ID" "/*"
+fi
 
 echo -e "${GREEN}========================================${NC}"
 echo -e "${GREEN}Deployment completed successfully!${NC}"
@@ -115,7 +133,7 @@ echo -e "Service: $SERVICE_NAME"
 if [ "$ALB_DNS" != "N/A" ]; then
     echo -e "Application URL: http://$ALB_DNS"
 fi
-if [ "$CLOUDFRONT_ID" != "N/A" ]; then
+if [ "$CLOUDFRONT_ID" != "N/A" ] && [ "$CLOUDFRONT_ID" != "None" ] && [ -n "$CLOUDFRONT_ID" ]; then
     echo -e "CloudFront Distribution ID: $CLOUDFRONT_ID"
     echo -e "To invalidate cache, run: ./scripts/invalidate-cloudfront.sh $CLOUDFRONT_ID"
 fi

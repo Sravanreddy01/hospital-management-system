@@ -8,6 +8,7 @@ import logging
 from logging.handlers import RotatingFileHandler
 import os
 from flask import Flask
+from prometheus_flask_exporter import PrometheusMetrics
 from app.config import config_by_name
 from app.extensions import db, login_manager, migrate, mail, csrf
 from app.middlewares.error_middleware import register_error_handlers
@@ -35,6 +36,7 @@ def create_app(config_name='development'):
     migrate.init_app(app, db)
     mail.init_app(app)
     csrf.init_app(app)
+    PrometheusMetrics(app)
     
     # Configure login manager
     login_manager.login_view = 'auth.login'

@@ -4,6 +4,11 @@ provider "aws" {
   region = var.aws_region
 }
 
+provider "aws" {
+  alias  = "us_east_1"
+  region = var.cloudfront_region
+}
+
 terraform {
   required_version = ">= 1.0"
   required_providers {
@@ -346,24 +351,6 @@ resource "aws_lb_listener" "http_listener" {
   protocol          = "HTTP"
 
   default_action {
-    type = "redirect"
-
-    redirect {
-      port        = "443"
-      protocol    = "HTTPS"
-      status_code = "HTTP_301"
-    }
-  }
-}
-
-resource "aws_lb_listener" "https_listener" {
-  load_balancer_arn = aws_lb.hospital_alb.arn
-  port              = 443
-  protocol          = "HTTPS"
-  ssl_policy        = "ELBSecurityPolicy-2016-08"
-  certificate_arn   = var.acm_certificate_arn
-
-  default_action {
     type             = "forward"
     target_group_arn = aws_lb_target_group.hospital_tg.arn
   }
@@ -389,7 +376,7 @@ resource "aws_ecs_service" "hospital_service" {
     container_port   = 5000
   }
 
-  depends_on = [aws_lb_listener.https_listener]
+  depends_on = [aws_lb_listener.http_listener]
 
   tags = {
     Name        = "${var.project_name}-service"
@@ -510,6 +497,14 @@ resource "aws_s3_bucket_public_access_block" "static_assets_block" {
   restrict_public_buckets = true
 }
 
+resource "aws_cloudfront_origin_access_control" "static_assets_oac" {
+  name                              = "${var.project_name}-static-assets-oac"
+  description                       = "CloudFront access control for ${var.project_name} static assets"
+  origin_access_control_origin_type = "s3"
+  signing_behavior                  = "always"
+  signing_protocol                  = "sigv4"
+}
+
 resource "aws_s3_bucket_policy" "static_assets_policy" {
   bucket = aws_s3_bucket.static_assets.id
   policy = jsonencode({
@@ -535,6 +530,7 @@ resource "aws_s3_bucket_policy" "static_assets_policy" {
 
 # ACM Certificate
 resource "aws_acm_certificate" "hospital_cert" {
+  provider          = aws.us_east_1
   domain_name       = var.domain_name
   validation_method = "DNS"
 
@@ -553,6 +549,7 @@ resource "aws_acm_certificate" "hospital_cert" {
 }
 
 resource "aws_acm_certificate_validation" "hospital_cert_validation" {
+  provider                = aws.us_east_1
   certificate_arn         = aws_acm_certificate.hospital_cert.arn
   validation_record_fqdns = [for record in aws_route53_record.cert_validation : record.fqdn]
 }
@@ -602,6 +599,7 @@ resource "aws_cloudfront_distribution" "hospital_cdn" {
   is_ipv6_enabled     = true
   comment             = "${var.project_name} CDN Distribution"
   default_root_object = "index.html"
+  web_acl_id          = aws_wafv2_web_acl.hospital_waf.arn
 
   origin {
     domain_name = aws_lb.hospital_alb.dns_name
@@ -610,7 +608,7 @@ resource "aws_cloudfront_distribution" "hospital_cdn" {
     custom_origin_config {
       http_port              = 80
       https_port             = 443
-      origin_protocol_policy = "https-only"
+      origin_protocol_policy = "http-only"
       origin_ssl_protocols   = ["TLSv1.2"]
     }
   }
@@ -618,10 +616,7 @@ resource "aws_cloudfront_distribution" "hospital_cdn" {
   origin {
     domain_name = aws_s3_bucket.static_assets.bucket_regional_domain_name
     origin_id   = "s3-origin"
-
-    s3_origin_config {
-      origin_access_identity = aws_cloudfront_origin_access_identity.oai.cloudfront_access_identity_path
-    }
+    origin_access_control_id = aws_cloudfront_origin_access_control.static_assets_oac.id
   }
 
   default_cache_behavior {
@@ -694,15 +689,12 @@ resource "aws_cloudfront_distribution" "hospital_cdn" {
   }
 }
 
-resource "aws_cloudfront_origin_access_identity" "oai" {
-  comment = "${var.project_name} OAI"
-}
-
 # WAF Web ACL
 resource "aws_wafv2_web_acl" "hospital_waf" {
+  provider    = aws.us_east_1
   name        = "${var.project_name}-waf"
   description = "WAF for Hospital Management System"
-  scope       = "REGIONAL"
+  scope       = "CLOUDFRONT"
 
   default_action {
     allow {}
@@ -784,22 +776,4 @@ resource "aws_wafv2_web_acl" "hospital_waf" {
     Name        = "${var.project_name}-waf"
     Environment = var.environment
   }
-}
-
-resource "aws_wafv2_web_acl_association" "hospital_waf_association" {
-  resource_arn = aws_cloudfront_distribution.hospital_cdn.arn
-  web_acl_arn  = aws_wafv2_web_acl.hospital_waf.arn
-}
-
-# Outputs
-output "alb_dns_name" {
-  value = aws_lb.hospital_alb.dns_name
-}
-
-output "rds_endpoint" {
-  value = aws_rds_cluster.hospital_db.endpoint
-}
-
-output "ecr_repository_url" {
-  value = aws_ecr_repository.hospital_ecr.repository_url
 }

@@ -9,6 +9,7 @@ set AWS_REGION=ap-south-1
 set ECR_REPO_NAME=hospital-management-system
 set CLUSTER_NAME=hospital-cluster
 set SERVICE_NAME=hospital-service
+set STATIC_DIR=app\static
 set IMAGE_TAG=%1
 if "%IMAGE_TAG%"=="" set IMAGE_TAG=latest
 
@@ -74,11 +75,26 @@ REM Wait for deployment to complete
 echo [INFO] Waiting for deployment to complete...
 aws ecs wait services-stable --cluster %CLUSTER_NAME% --services %SERVICE_NAME% --region %AWS_REGION%
 
+REM Sync static assets to S3 if the Terraform bucket exists
+set STATIC_BUCKET=%ECR_REPO_NAME%-static-assets-prod
+aws s3api head-bucket --bucket %STATIC_BUCKET% >nul 2>&1
+if errorlevel 1 (
+    echo [WARNING] Static assets bucket not found: %STATIC_BUCKET%. Skipping S3 sync.
+) else (
+    echo [INFO] Syncing static assets to S3 bucket: %STATIC_BUCKET%
+    aws s3 sync %STATIC_DIR% s3://%STATIC_BUCKET%/static --delete --cache-control "public,max-age=31536000,immutable" --region %AWS_REGION%
+)
+
 REM Get ALB DNS name
 for /f "tokens=*" %%i in ('aws elbv2 describe-load-balancers --names hospital-alb --region %AWS_REGION% --query "LoadBalancers[0].DNSName" --output text 2^>nul') do set ALB_DNS=%%i
 
 REM Get CloudFront distribution ID (if deployed)
-for /f "tokens=*" %%i in ('aws cloudfront list-distributions --region %AWS_REGION% --query "DistributionList.Items[?contains(DomainName, 'hospital')].Id" --output text 2^>nul') do set CLOUDFRONT_ID=%%i
+for /f "tokens=*" %%i in ('aws cloudfront list-distributions --query "DistributionList.Items[?contains(Comment, '%ECR_REPO_NAME%')].Id | [0]" --output text 2^>nul') do set CLOUDFRONT_ID=%%i
+
+if not "%CLOUDFRONT_ID%"=="" if not "%CLOUDFRONT_ID%"=="None" (
+    echo [INFO] Invalidating CloudFront cache for distribution: %CLOUDFRONT_ID%
+    call scripts\invalidate-cloudfront.bat %CLOUDFRONT_ID% /*
+)
 
 echo ========================================
 echo Deployment completed successfully!
@@ -89,7 +105,7 @@ echo Service: %SERVICE_NAME%
 if not "%ALB_DNS%"=="" (
     echo Application URL: http://%ALB_DNS%
 )
-if not "%CLOUDFRONT_ID%"=="" (
+if not "%CLOUDFRONT_ID%"=="" if not "%CLOUDFRONT_ID%"=="None" (
     echo CloudFront Distribution ID: %CLOUDFRONT_ID%
     echo To invalidate cache, run: scripts\invalidate-cloudfront.bat %CLOUDFRONT_ID%
 )
