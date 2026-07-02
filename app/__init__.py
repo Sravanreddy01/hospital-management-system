@@ -1,0 +1,140 @@
+"""
+app/__init__.py - Flask Application Factory
+
+This module creates and configures the Flask application instance.
+"""
+
+import logging
+from logging.handlers import RotatingFileHandler
+import os
+from flask import Flask
+from app.config import config_by_name
+from app.extensions import db, login_manager, migrate, mail, csrf
+from app.middlewares.error_middleware import register_error_handlers
+from app.middlewares.logging_middleware import setup_request_logging
+
+def create_app(config_name='development'):
+    """
+    Application Factory Pattern
+    
+    Args:
+        config_name (str): Configuration environment name
+        
+    Returns:
+        Flask: Configured Flask application instance
+    """
+    
+    app = Flask(__name__)
+    
+    # Load configuration
+    app.config.from_object(config_by_name[config_name])
+    
+    # Initialize extensions
+    db.init_app(app)
+    login_manager.init_app(app)
+    migrate.init_app(app, db)
+    mail.init_app(app)
+    csrf.init_app(app)
+    
+    # Configure login manager
+    login_manager.login_view = 'auth.login'
+    login_manager.login_message = 'Please log in to access this page.'
+    login_manager.login_message_category = 'info'
+    
+    @login_manager.user_loader
+    def load_user(user_id):
+        from app.models import User
+        return User.query.get(int(user_id))
+    
+    # Register blueprints
+    register_blueprints(app)
+    
+    # Register error handlers
+    register_error_handlers(app)
+    
+    # Setup request logging
+    setup_request_logging(app)
+    
+    # Setup logging
+    setup_logging(app)
+    
+    # Create tables
+    with app.app_context():
+        db.create_all()
+    
+    return app
+
+
+def register_blueprints(app):
+    """Register all application blueprints"""
+    
+    from app.routes import (
+        public_bp, auth_bp, patient_bp, doctor_bp, admin_bp,
+        appointment_bp, medical_record_bp, billing_bp, lab_bp, pharmacy_bp, reports_bp
+    )
+    
+    app.register_blueprint(public_bp)
+    app.register_blueprint(auth_bp, url_prefix='/auth')
+    app.register_blueprint(patient_bp, url_prefix='/patient')
+    app.register_blueprint(doctor_bp, url_prefix='/doctor')
+    app.register_blueprint(admin_bp, url_prefix='/admin')
+    app.register_blueprint(appointment_bp, url_prefix='/appointment')
+    app.register_blueprint(medical_record_bp, url_prefix='/medical-record')
+    app.register_blueprint(billing_bp, url_prefix='/billing')
+    app.register_blueprint(lab_bp, url_prefix='/lab')
+    app.register_blueprint(pharmacy_bp, url_prefix='/pharmacy')
+    app.register_blueprint(reports_bp, url_prefix='/reports')
+
+
+def register_error_handlers(app):
+    """Register error handlers"""
+    
+    @app.errorhandler(404)
+    def not_found_error(error):
+        """Handle 404 errors"""
+        return {
+            'message': 'Page not found',
+            'error': 404
+        }, 404
+    
+    @app.errorhandler(500)
+    def internal_error(error):
+        """Handle 500 errors"""
+        db.session.rollback()
+        return {
+            'message': 'Internal server error',
+            'error': 500
+        }, 500
+    
+    @app.errorhandler(403)
+    def forbidden_error(error):
+        """Handle 403 errors"""
+        return {
+            'message': 'Access forbidden',
+            'error': 403
+        }, 403
+
+
+def setup_logging(app):
+    """Setup application logging"""
+    
+    if not app.debug and not app.testing:
+        # Create logs directory if it doesn't exist
+        if not os.path.exists('logs'):
+            os.mkdir('logs')
+        
+        # Configure file handler
+        file_handler = RotatingFileHandler(
+            'logs/app.log',
+            maxBytes=10240000,  # 10MB
+            backupCount=10
+        )
+        
+        file_handler.setFormatter(logging.Formatter(
+            '%(asctime)s %(levelname)s: %(message)s [in %(pathname)s:%(lineno)d]'
+        ))
+        
+        file_handler.setLevel(logging.INFO)
+        app.logger.addHandler(file_handler)
+        app.logger.setLevel(logging.INFO)
+        app.logger.info('Hospital Management System startup')

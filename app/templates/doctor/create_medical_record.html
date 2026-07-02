@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+
+{% block title %}Create Medical Record - Hospital Management System{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('doctor.dashboard') }}">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a href="{{ url_for('doctor.appointments') }}">Appointments</a></li>
+                    <li class="breadcrumb-item"><a href="{{ url_for('doctor.view_appointment', id=appointment.id) }}">Appointment Details</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Create Medical Record</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+    
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="mb-0">Create Medical Record</h3>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <h5>Patient Information</h5>
+                            <p><strong>Name:</strong> {{ appointment.patient.user.first_name }} {{ appointment.patient.user.last_name }}</p>
+                            <p><strong>MRN:</strong> {{ appointment.patient.medical_record_number }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h5>Appointment Information</h5>
+                            <p><strong>Date:</strong> {{ appointment.appointment_date.strftime('%Y-%m-%d') }} at {{ appointment.appointment_time.strftime('%H:%M') }}</p>
+                            <p><strong>Reason:</strong> {{ appointment.reason or 'N/A' }}</p>
+                        </div>
+                    </div>
+                    
+                    <form method="POST" class="needs-validation" novalidate>
+                        {{ form.hidden_tag() }}
+                        
+                        <div class="mb-3">
+                            <label for="{{ form.diagnosis.id }}" class="form-label">{{ form.diagnosis.label }}</label>
+                            {{ form.diagnosis(class="form-control", rows="4") }}
+                            {% if form.diagnosis.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.diagnosis.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="{{ form.symptoms.id }}" class="form-label">{{ form.symptoms.label }}</label>
+                            {{ form.symptoms(class="form-control", rows="3") }}
+                            {% if form.symptoms.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.symptoms.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="{{ form.treatment.id }}" class="form-label">{{ form.treatment.label }}</label>
+                            {{ form.treatment(class="form-control", rows="4") }}
+                            {% if form.treatment.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.treatment.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="{{ form.notes.id }}" class="form-label">{{ form.notes.label }}</label>
+                            {{ form.notes(class="form-control", rows="3") }}
+                            {% if form.notes.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.notes.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="card mb-4">
+                            <div class="card-header">
+                                <h5 class="mb-0">Vital Signs</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-3 mb-3">
+                                        <label for="{{ form.bp_systolic.id }}" class="form-label">{{ form.bp_systolic.label }}</label>
+                                        {{ form.bp_systolic(class="form-control") }}
+                                    </div>
+                                    <div class="col-md-3 mb-3">
+                                        <label for="{{ form.bp_diastolic.id }}" class="form-label">{{ form.bp_diastolic.label }}</label>
+                                        {{ form.bp_diastolic(class="form-control") }}
+                                    </div>
+                                    <div class="col-md-3 mb-3">
+                                        <label for="{{ form.temperature.id }}" class="form-label">{{ form.temperature.label }}</label>
+                                        {{ form.temperature(class="form-control") }}
+                                    </div>
+                                    <div class="col-md-3 mb-3">
+                                        <label for="{{ form.pulse.id }}" class="form-label">{{ form.pulse.label }}</label>
+                                        {{ form.pulse(class="form-control") }}
+                                    </div>
+                                </div>
+                                
+                                <div class="row">
+                                    <div class="col-md-3 mb-3">
+                                        <label for="{{ form.respiratory_rate.id }}" class="form-label">{{ form.respiratory_rate.label }}</label>
+                                        {{ form.respiratory_rate(class="form-control") }}
+                                    </div>
+                                    <div class="col-md-3 mb-3">
+                                        <label for="{{ form.oxygen_saturation.id }}" class="form-label">{{ form.oxygen_saturation.label }}</label>
+                                        {{ form.oxygen_saturation(class="form-control") }}
+                                    </div>
+                                    <div class="col-md-3 mb-3">
+                                        <label for="{{ form.height.id }}" class="form-label">{{ form.height.label }}</label>
+                                        {{ form.height(class="form-control") }}
+                                    </div>
+                                    <div class="col-md-3 mb-3">
+                                        <label for="{{ form.weight.id }}" class="form-label">{{ form.weight.label }}</label>
+                                        {{ form.weight(class="form-control") }}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a href="{{ url_for('doctor.view_appointment', id=appointment.id) }}" class="btn btn-secondary">Cancel</a>
+                            {{ form.submit(class="btn btn-primary") }}
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

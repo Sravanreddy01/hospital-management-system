@@ -1,0 +1,101 @@
+{% if current_user.is_authenticated %}
+<div class="offcanvas offcanvas-start" tabindex="-1" id="sidebarMenu" aria-labelledby="sidebarMenuLabel">
+    <div class="offcanvas-header">
+        <h5 class="offcanvas-title" id="sidebarMenuLabel">Navigation</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body">
+        {% if current_user.is_patient() %}
+        <!-- Patient Sidebar -->
+        <div class="list-group list-group-flush">
+            <a href="{{ url_for('patient.dashboard') }}" class="list-group-item list-group-item-action">
+                <i class="fas fa-tachometer-alt me-2"></i>Dashboard
+            </a>
+            <a href="{{ url_for('patient.appointments') }}" class="list-group-item list-group-item-action">
+                <i class="fas fa-calendar-check me-2"></i>Appointments
+            </a>
+            <a href="{{ url_for('patient.medical_records') }}" class="list-group-item list-group-item-action">
+                <i class="fas fa-file-medical me-2"></i>Medical Records
+            </a>
+            <a href="{{ url_for('patient.prescriptions') }}" class="list-group-item list-group-item-action">
+                <i class="fas fa-prescription-bottle me-2"></i>Prescriptions
+            </a>
+            <a href="{{ url_for('patient.bills') }}" class="list-group-item list-group-item-action">
+                <i class="fas fa-file-invoice-dollar me-2"></i>Bills & Payments
+            </a>
+            <a href="{{ url_for('patient.lab_reports') }}" class="list-group-item list-group-item-action">
+                <i class="fas fa-flask me-2"></i>Lab Reports
+            </a>
+            <a href="{{ url_for('patient.profile') }}" class="list-group-item list-group-item-action">
+                <i class="fas fa-user me-2"></i>Profile
+            </a>
+        </div>
+        {% elif current_user.is_doctor() %}
+        <!-- Doctor Sidebar -->
+        <div class="list-group list-group-flush">
+            <a href="{{ url_for('doctor.dashboard') }}" class="list-group-item list-group-item-action">
+                <i class="fas fa-tachometer-alt me-2"></i>Dashboard
+            </a>
+            <a href="{{ url_for('doctor.appointments') }}" class="list-group-item list-group-item-action">
+                <i class="fas fa-calendar-check me-2"></i>Appointments
+            </a>
+            <a href="{{ url_for('doctor.patients') }}" class="list-group-item list-group-item-action">
+                <i class="fas fa-user-injured me-2"></i>Patients
+            </a>
+            <a href="{{ url_for('doctor.medical_records') }}" class="list-group-item list-group-item-action">
+                <i class="fas fa-file-medical me-2"></i>Medical Records
+            </a>
+            <a href="{{ url_for('doctor.prescriptions') }}" class="list-group-item list-group-item-action">
+                <i class="fas fa-prescription-bottle me-2"></i>Prescriptions
+            </a>
+            <a href="{{ url_for('doctor.lab_requests') }}" class="list-group-item list-group-item-action">
+                <i class="fas fa-flask me-2"></i>Lab Requests
+            </a>
+            <a href="{{ url_for('doctor.schedule') }}" class="list-group-item list-group-item-action">
+                <i class="fas fa-clock me-2"></i>Schedule
+            </a>
+            <a href="{{ url_for('doctor.profile') }}" class="list-group-item list-group-item-action">
+                <i class="fas fa-user me-2"></i>Profile
+            </a>
+        </div>
+        {% elif current_user.is_admin() %}
+        <!-- Admin Sidebar -->
+        <div class="list-group list-group-flush">
+            <a href="{{ url_for('admin.dashboard') }}" class="list-group-item list-group-item-action">
+                <i class="fas fa-tachometer-alt me-2"></i>Dashboard
+            </a>
+            <a href="{{ url_for('admin.users') }}" class="list-group-item list-group-item-action">
+                <i class="fas fa-users me-2"></i>User Management
+            </a>
+            <a href="{{ url_for('admin.departments') }}" class="list-group-item list-group-item-action">
+                <i class="fas fa-building me-2"></i>Departments
+            </a>
+            <a href="{{ url_for('admin.doctors') }}" class="list-group-item list-group-item-action">
+                <i class="fas fa-user-md me-2"></i>Doctors
+            </a>
+            <a href="{{ url_for('admin.patients') }}" class="list-group-item list-group-item-action">
+                <i class="fas fa-user-injured me-2"></i>Patients
+            </a>
+            <a href="{{ url_for('admin.appointments') }}" class="list-group-item list-group-item-action">
+                <i class="fas fa-calendar-check me-2"></i>Appointments
+            </a>
+            <a href="{{ url_for('admin.medicines') }}" class="list-group-item list-group-item-action">
+                <i class="fas fa-pills me-2"></i>Medicines
+            </a>
+            <a href="{{ url_for('admin.lab_tests') }}" class="list-group-item list-group-item-action">
+                <i class="fas fa-flask me-2"></i>Lab Tests
+            </a>
+            <a href="{{ url_for('admin.billing') }}" class="list-group-item list-group-item-action">
+                <i class="fas fa-file-invoice-dollar me-2"></i>Billing
+            </a>
+            <a href="{{ url_for('admin.reports') }}" class="list-group-item list-group-item-action">
+                <i class="fas fa-chart-bar me-2"></i>Reports
+            </a>
+            <a href="{{ url_for('admin.activity_logs') }}" class="list-group-item list-group-item-action">
+                <i class="fas fa-history me-2"></i>Activity Logs
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endif %}

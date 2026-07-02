@@ -1,0 +1,11 @@
+<!-- components/alert.html - Reusable alert banner -->
+<!--
+    Usage: {% set alert_type = 'success' %}{% set alert_message = 'Saved!' %}{% include "components/alert.html" %}
+-->
+{% if alert_message %}
+<div class="alert alert-{{ alert_type | default('info') }} alert-dismissible fade show" role="alert">
+    <i class="fas fa-{{ 'check-circle' if alert_type == 'success' else 'exclamation-triangle' if alert_type == 'warning' else 'times-circle' if alert_type == 'danger' else 'info-circle' }} me-2"></i>
+    {{ alert_message }}
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+</div>
+{% endif %}

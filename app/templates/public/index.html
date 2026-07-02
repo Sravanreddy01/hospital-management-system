@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+
+{% block title %}Home - Hospital Management System{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<div class="hero-section">
+    <div class="container text-center">
+        <h1 class="display-4 fw-bold">Welcome to Our Hospital</h1>
+        <p class="lead">Providing exceptional healthcare services with compassion and expertise</p>
+        <div class="mt-4">
+            <a href="{{ url_for('auth.register') }}" class="btn btn-lg btn-light me-3">Book Appointment</a>
+            <a href="{{ url_for('public.about') }}" class="btn btn-lg btn-outline-light">Learn More</a>
+        </div>
+    </div>
+</div>
+
+<!-- Services Section -->
+<div class="container py-5">
+    <div class="row mb-5">
+        <div class="col-12 text-center">
+            <h2 class="fw-bold mb-3">Our Services</h2>
+            <p class="text-muted">Comprehensive healthcare solutions for you and your family</p>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-md-4 mb-4">
+            <div class="card h-100 text-center">
+                <div class="card-body">
+                    <i class="fas fa-calendar-check fa-3x text-primary mb-3"></i>
+                    <h5 class="card-title">Online Appointments</h5>
+                    <p class="card-text">Book appointments with our specialists from the comfort of your home.</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4 mb-4">
+            <div class="card h-100 text-center">
+                <div class="card-body">
+                    <i class="fas fa-file-medical fa-3x text-primary mb-3"></i>
+                    <h5 class="card-title">Medical Records</h5>
+                    <p class="card-text">Access your medical history and test results anytime, anywhere.</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4 mb-4">
+            <div class="card h-100 text-center">
+                <div class="card-body">
+                    <i class="fas fa-prescription-bottle fa-3x text-primary mb-3"></i>
+                    <h5 class="card-title">Prescription Management</h5>
+                    <p class="card-text">Manage your prescriptions and get medication reminders.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Stats Section -->
+<div class="bg-light py-5">
+    <div class="container">
+        <div class="row">
+            <div class="col-md-3 mb-4">
+                <div class="stats-card bg-blue">
+                    <i class="fas fa-user-md"></i>
+                    <h3>50+</h3>
+                    <p>Specialist Doctors</p>
+                </div>
+            </div>
+            
+            <div class="col-md-3 mb-4">
+                <div class="stats-card bg-green">
+                    <i class="fas fa-hospital"></i>
+                    <h3>15+</h3>
+                    <p>Departments</p>
+                </div>
+            </div>
+            
+            <div class="col-md-3 mb-4">
+                <div class="stats-card bg-orange">
+                    <i class="fas fa-users"></i>
+                    <h3>10000+</h3>
+                    <p>Happy Patients</p>
+                </div>
+            </div>
+            
+            <div class="col-md-3 mb-4">
+                <div class="stats-card bg-red">
+                    <i class="fas fa-award"></i>
+                    <h3>25+</h3>
+                    <p>Years Experience</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Departments Section -->
+<div class="container py-5">
+    <div class="row mb-5">
+        <div class="col-12 text-center">
+            <h2 class="fw-bold mb-3">Our Departments</h2>
+            <p class="text-muted">Specialized care across multiple medical disciplines</p>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-md-3 mb-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <i class="fas fa-heartbeat fa-2x text-danger mb-3"></i>
+                    <h5 class="card-title">Cardiology</h5>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <i class="fas fa-brain fa-2x text-info mb-3"></i>
+                    <h5 class="card-title">Neurology</h5>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <i class="fas fa-baby fa-2x text-warning mb-3"></i>
+                    <h5 class="card-title">Pediatrics</h5>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <i class="fas fa-bone fa-2x text-secondary mb-3"></i>
+                    <h5 class="card-title">Orthopedics</h5>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="text-center mt-4">
+        <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-lg">Book an Appointment</a>
+    </div>
+</div>
+{% endblock %}

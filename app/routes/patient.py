@@ -1,0 +1,76 @@
+"""
+app/routes/patient.py - Patient Route Blueprint
+
+All patient-facing pages: dashboard, profile, appointments,
+medical records, prescriptions, lab reports, billing, and feedback.
+"""
+
+from flask import Blueprint, render_template
+from flask_login import login_required, current_user
+from app.utils.decorators import patient_required
+
+patient_bp = Blueprint('patient', __name__)
+
+
+@patient_bp.route('/dashboard')
+@login_required
+@patient_required
+def dashboard():
+    """Patient dashboard overview."""
+    return render_template('patient/dashboard.html', title='My Dashboard')
+
+
+@patient_bp.route('/profile')
+@login_required
+@patient_required
+def profile():
+    """Patient profile page."""
+    return render_template('patient/profile.html', title='My Profile')
+
+
+@patient_bp.route('/appointments')
+@login_required
+@patient_required
+def appointments():
+    """Patient appointments list."""
+    return render_template('patient/appointments.html', title='My Appointments')
+
+
+@patient_bp.route('/medical-records')
+@login_required
+@patient_required
+def medical_records():
+    """Patient medical records page."""
+    return render_template('patient/medical_records.html', title='My Medical Records')
+
+
+@patient_bp.route('/prescriptions')
+@login_required
+@patient_required
+def prescriptions():
+    """Patient prescriptions list."""
+    return render_template('patient/prescriptions.html', title='My Prescriptions')
+
+
+@patient_bp.route('/lab-reports')
+@login_required
+@patient_required
+def lab_reports():
+    """Patient lab reports page."""
+    return render_template('patient/lab_reports.html', title='My Lab Reports')
+
+
+@patient_bp.route('/billing')
+@login_required
+@patient_required
+def billing():
+    """Patient billing and payment history."""
+    return render_template('patient/billing.html', title='My Bills')
+
+
+@patient_bp.route('/feedback')
+@login_required
+@patient_required
+def feedback():
+    """Patient feedback submission page."""
+    return render_template('patient/feedback.html', title='Feedback')

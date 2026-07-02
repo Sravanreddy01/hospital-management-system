@@ -1,0 +1,670 @@
+<!-- Video Consultation Component -->
+<div class="video-consultation-container">
+    <!-- Pre-consultation Screen -->
+    <div id="pre-consultation" class="consultation-screen">
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-video me-2"></i>Video Consultation
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="text-center mb-4">
+                            <div class="avatar-preview mb-3">
+                                <img src="{{ url_for('static', filename='images/doctor-avatar.png') }}" 
+                                     alt="Doctor" class="rounded-circle" width="120" height="120">
+                            </div>
+                            <h4>Dr. {{ doctor_name }}</h4>
+                            <p class="text-muted">{{ specialization }}</p>
+                            <div class="consultation-info">
+                                <p><i class="fas fa-calendar me-2"></i>{{ appointment_date }}</p>
+                                <p><i class="fas fa-clock me-2"></i>{{ appointment_time }}</p>
+                            </div>
+                        </div>
+                        
+                        <div class="device-check mb-4">
+                            <h6 class="mb-3">Device Check</h6>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <button class="btn btn-outline-primary w-100" id="check-camera">
+                                        <i class="fas fa-camera me-2"></i>Check Camera
+                                    </button>
+                                    <div id="camera-status" class="mt-2 text-center"></div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <button class="btn btn-outline-primary w-100" id="check-microphone">
+                                        <i class="fas fa-microphone me-2"></i>Check Microphone
+                                    </button>
+                                    <div id="microphone-status" class="mt-2 text-center"></div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="connection-quality mb-4">
+                            <h6 class="mb-3">Connection Quality</h6>
+                            <div class="progress">
+                                <div class="progress-bar bg-success" role="progressbar" style="width: 85%">
+                                    Excellent
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-primary btn-lg" id="start-consultation">
+                                <i class="fas fa-video me-2"></i>Start Consultation
+                            </button>
+                            <button class="btn btn-outline-secondary" id="cancel-consultation">
+                                <i class="fas fa-times me-2"></i>Cancel
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Active Consultation Screen -->
+    <div id="active-consultation" class="consultation-screen d-none">
+        <div class="video-grid">
+            <!-- Remote Video (Doctor) -->
+            <div class="video-container remote-video">
+                <video id="remote-video" autoplay playsinline></video>
+                <div class="video-label">
+                    <span>Dr. {{ doctor_name }}</span>
+                    <span class="connection-indicator">
+                        <i class="fas fa-circle text-success"></i>
+                    </span>
+                </div>
+            </div>
+            
+            <!-- Local Video (Patient) -->
+            <div class="video-container local-video">
+                <video id="local-video" autoplay playsinline muted></video>
+                <div class="video-label">
+                    <span>You</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Control Bar -->
+        <div class="control-bar">
+            <div class="control-buttons">
+                <button class="btn btn-control" id="toggle-mic" title="Toggle Microphone">
+                    <i class="fas fa-microphone"></i>
+                </button>
+                <button class="btn btn-control" id="toggle-camera" title="Toggle Camera">
+                    <i class="fas fa-video"></i>
+                </button>
+                <button class="btn btn-control" id="toggle-screen-share" title="Share Screen">
+                    <i class="fas fa-desktop"></i>
+                </button>
+                <button class="btn btn-control" id="toggle-chat" title="Chat">
+                    <i class="fas fa-comment"></i>
+                </button>
+                <button class="btn btn-control btn-danger" id="end-call" title="End Call">
+                    <i class="fas fa-phone-slash"></i>
+                </button>
+            </div>
+            
+            <!-- Consultation Timer -->
+            <div class="consultation-timer">
+                <i class="fas fa-clock me-2"></i>
+                <span id="timer">00:00:00</span>
+            </div>
+        </div>
+        
+        <!-- Chat Panel -->
+        <div id="chat-panel" class="chat-panel d-none">
+            <div class="chat-header">
+                <h6 class="mb-0">Consultation Chat</h6>
+                <button class="btn btn-sm btn-link" id="close-chat">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="chat-messages" id="chat-messages">
+                <div class="message system">
+                    <span class="message-text">Consultation started</span>
+                </div>
+            </div>
+            <div class="chat-input">
+                <input type="text" class="form-control" id="chat-input" 
+                       placeholder="Type a message...">
+                <button class="btn btn-primary" id="send-message">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Consultation Ended Screen -->
+    <div id="consultation-ended" class="consultation-screen d-none">
+        <div class="row justify-content-center">
+            <div class="col-md-6">
+                <div class="card text-center">
+                    <div class="card-body py-5">
+                        <div class="success-icon mb-4">
+                            <i class="fas fa-check-circle text-success" style="font-size: 4rem;"></i>
+                        </div>
+                        <h4>Consultation Ended</h4>
+                        <p class="text-muted mb-4">Your consultation has been completed successfully.</p>
+                        
+                        <div class="consultation-summary mb-4">
+                            <div class="row">
+                                <div class="col-4">
+                                    <div class="summary-item">
+                                        <span class="summary-value" id="duration">00:00:00</span>
+                                        <span class="summary-label">Duration</span>
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="summary-item">
+                                        <span class="summary-value">Good</span>
+                                        <span class="summary-label">Quality</span>
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="summary-item">
+                                        <span class="summary-value" id="participants">2</span>
+                                        <span class="summary-label">Participants</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-primary" id="view-prescription">
+                                <i class="fas fa-file-prescription me-2"></i>View Prescription
+                            </button>
+                            <button class="btn btn-outline-secondary" id="download-summary">
+                                <i class="fas fa-download me-2"></i>Download Summary
+                            </button>
+                            <button class="btn btn-outline-primary" id="schedule-followup">
+                                <i class="fas fa-calendar-plus me-2"></i>Schedule Follow-up
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.video-consultation-container {
+    min-height: 100vh;
+    padding: 20px;
+}
+
+.consultation-screen {
+    animation: fadeIn 0.3s ease-in;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.avatar-preview img {
+    border: 3px solid #0d6efd;
+    padding: 3px;
+}
+
+.consultation-info {
+    background: var(--bg-tertiary);
+    padding: 15px;
+    border-radius: 8px;
+    margin: 20px 0;
+}
+
+.consultation-info p {
+    margin: 5px 0;
+}
+
+.video-grid {
+    display: grid;
+    grid-template-columns: 3fr 1fr;
+    gap: 15px;
+    height: calc(100vh - 200px);
+}
+
+.video-container {
+    position: relative;
+    background: #000;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.video-container video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.remote-video {
+    grid-column: 1 / 2;
+}
+
+.local-video {
+    grid-column: 2 / 3;
+}
+
+.video-label {
+    position: absolute;
+    bottom: 10px;
+    left: 10px;
+    background: rgba(0, 0, 0, 0.7);
+    color: white;
+    padding: 5px 15px;
+    border-radius: 20px;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.connection-indicator {
+    font-size: 10px;
+}
+
+.control-bar {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0, 0, 0, 0.8);
+    padding: 15px 30px;
+    border-radius: 50px;
+    display: flex;
+    align-items: center;
+    gap: 30px;
+    z-index: 1000;
+}
+
+.control-buttons {
+    display: flex;
+    gap: 15px;
+}
+
+.btn-control {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(255, 255, 255, 0.2);
+    color: white;
+    font-size: 18px;
+    transition: all 0.3s;
+}
+
+.btn-control:hover {
+    background: rgba(255, 255, 255, 0.3);
+    transform: scale(1.1);
+}
+
+.btn-control.active {
+    background: #dc3545;
+}
+
+.btn-control.btn-danger {
+    background: #dc3545;
+}
+
+.consultation-timer {
+    color: white;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.chat-panel {
+    position: fixed;
+    right: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 350px;
+    background: var(--card-bg);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    z-index: 1001;
+    max-height: 500px;
+    display: flex;
+    flex-direction: column;
+}
+
+.chat-header {
+    padding: 15px;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 15px;
+    max-height: 300px;
+}
+
+.message {
+    margin-bottom: 10px;
+    padding: 10px 15px;
+    border-radius: 10px;
+    max-width: 80%;
+}
+
+.message.system {
+    background: var(--bg-tertiary);
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.message.sent {
+    background: #0d6efd;
+    color: white;
+    margin-left: auto;
+}
+
+.message.received {
+    background: var(--bg-tertiary);
+}
+
+.chat-input {
+    padding: 15px;
+    border-top: 1px solid var(--border-color);
+    display: flex;
+    gap: 10px;
+}
+
+.chat-input input {
+    flex: 1;
+}
+
+.success-icon {
+    animation: scaleIn 0.5s ease-out;
+}
+
+@keyframes scaleIn {
+    from { transform: scale(0); }
+    to { transform: scale(1); }
+}
+
+.consultation-summary {
+    background: var(--bg-tertiary);
+    padding: 20px;
+    border-radius: 10px;
+    margin: 20px 0;
+}
+
+.summary-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.summary-value {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.summary-label {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: 5px;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .video-grid {
+        grid-template-columns: 1fr;
+        grid-template-rows: 2fr 1fr;
+    }
+    
+    .remote-video {
+        grid-column: 1;
+        grid-row: 1;
+    }
+    
+    .local-video {
+        grid-column: 1;
+        grid-row: 2;
+    }
+    
+    .control-bar {
+        width: 90%;
+        padding: 10px 20px;
+    }
+    
+    .btn-control {
+        width: 40px;
+        height: 40px;
+        font-size: 16px;
+    }
+    
+    .chat-panel {
+        width: 90%;
+        right: 5%;
+    }
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Video consultation functionality
+    const startButton = document.getElementById('start-consultation');
+    const cancelButton = document.getElementById('cancel-consultation');
+    const endCallButton = document.getElementById('end-call');
+    const toggleMic = document.getElementById('toggle-mic');
+    const toggleCamera = document.getElementById('toggle-camera');
+    const toggleScreenShare = document.getElementById('toggle-screen-share');
+    const toggleChat = document.getElementById('toggle-chat');
+    const closeChat = document.getElementById('close-chat');
+    const chatInput = document.getElementById('chat-input');
+    const sendMessage = document.getElementById('send-message');
+    
+    let localStream = null;
+    let remoteStream = null;
+    let peerConnection = null;
+    let consultationTimer = null;
+    let seconds = 0;
+    
+    // Start consultation
+    startButton.addEventListener('click', async function() {
+        try {
+            // Get user media
+            localStream = await navigator.mediaDevices.getUserMedia({
+                video: true,
+                audio: true
+            });
+            
+            document.getElementById('local-video').srcObject = localStream;
+            
+            // Switch screens
+            document.getElementById('pre-consultation').classList.add('d-none');
+            document.getElementById('active-consultation').classList.remove('d-none');
+            
+            // Start timer
+            startTimer();
+            
+            // Initialize WebRTC connection (placeholder)
+            initializeWebRTC();
+            
+        } catch (error) {
+            console.error('Error accessing media devices:', error);
+            alert('Could not access camera or microphone. Please check permissions.');
+        }
+    });
+    
+    // Cancel consultation
+    cancelButton.addEventListener('click', function() {
+        if (confirm('Are you sure you want to cancel the consultation?')) {
+            window.location.href = '/patient/appointments';
+        }
+    });
+    
+    // End call
+    endCallButton.addEventListener('click', function() {
+        endConsultation();
+    });
+    
+    // Toggle microphone
+    toggleMic.addEventListener('click', function() {
+        if (localStream) {
+            const audioTrack = localStream.getAudioTracks()[0];
+            audioTrack.enabled = !audioTrack.enabled;
+            this.classList.toggle('active');
+            this.querySelector('i').classList.toggle('fa-microphone');
+            this.querySelector('i').classList.toggle('fa-microphone-slash');
+        }
+    });
+    
+    // Toggle camera
+    toggleCamera.addEventListener('click', function() {
+        if (localStream) {
+            const videoTrack = localStream.getVideoTracks()[0];
+            videoTrack.enabled = !videoTrack.enabled;
+            this.classList.toggle('active');
+            this.querySelector('i').classList.toggle('fa-video');
+            this.querySelector('i').classList.toggle('fa-video-slash');
+        }
+    });
+    
+    // Toggle screen share
+    toggleScreenShare.addEventListener('click', async function() {
+        try {
+            const screenStream = await navigator.mediaDevices.getDisplayMedia({
+                video: true
+            });
+            
+            const videoTrack = screenStream.getVideoTracks()[0];
+            videoTrack.onended = () => {
+                this.classList.remove('active');
+            };
+            
+            // Add screen share to peer connection
+            if (peerConnection) {
+                peerConnection.getSenders().forEach(sender => {
+                    if (sender.track.kind === 'video') {
+                        sender.replaceTrack(videoTrack);
+                    }
+                });
+            }
+            
+            this.classList.add('active');
+            
+        } catch (error) {
+            console.error('Error sharing screen:', error);
+        }
+    });
+    
+    // Toggle chat
+    toggleChat.addEventListener('click', function() {
+        document.getElementById('chat-panel').classList.toggle('d-none');
+    });
+    
+    // Close chat
+    closeChat.addEventListener('click', function() {
+        document.getElementById('chat-panel').classList.add('d-none');
+    });
+    
+    // Send message
+    sendMessage.addEventListener('click', sendChatMessage);
+    chatInput.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            sendChatMessage();
+        }
+    });
+    
+    function sendChatMessage() {
+        const message = chatInput.value.trim();
+        if (message) {
+            addChatMessage(message, 'sent');
+            chatInput.value = '';
+            
+            // Simulate receiving message (placeholder)
+            setTimeout(() => {
+                addChatMessage('Thank you for your message.', 'received');
+            }, 1000);
+        }
+    }
+    
+    function addChatMessage(text, type) {
+        const messagesContainer = document.getElementById('chat-messages');
+        const messageDiv = document.createElement('div');
+        messageDiv.className = `message ${type}`;
+        messageDiv.innerHTML = `<span class="message-text">${text}</span>`;
+        messagesContainer.appendChild(messageDiv);
+        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    }
+    
+    function startTimer() {
+        seconds = 0;
+        consultationTimer = setInterval(() => {
+            seconds++;
+            const hours = Math.floor(seconds / 3600);
+            const minutes = Math.floor((seconds % 3600) / 60);
+            const secs = seconds % 60;
+            document.getElementById('timer').textContent = 
+                `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }, 1000);
+    }
+    
+    function stopTimer() {
+        clearInterval(consultationTimer);
+        document.getElementById('duration').textContent = document.getElementById('timer').textContent;
+    }
+    
+    function endConsultation() {
+        // Stop media tracks
+        if (localStream) {
+            localStream.getTracks().forEach(track => track.stop());
+        }
+        
+        // Close peer connection
+        if (peerConnection) {
+            peerConnection.close();
+        }
+        
+        // Stop timer
+        stopTimer();
+        
+        // Switch to ended screen
+        document.getElementById('active-consultation').classList.add('d-none');
+        document.getElementById('consultation-ended').classList.remove('d-none');
+    }
+    
+    function initializeWebRTC() {
+        // Placeholder for WebRTC initialization
+        // In production, this would establish connection with signaling server
+        console.log('WebRTC initialization placeholder');
+    }
+    
+    // Device check functions
+    document.getElementById('check-camera').addEventListener('click', async function() {
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+            document.getElementById('camera-status').innerHTML = 
+                '<span class="text-success"><i class="fas fa-check-circle"></i> Camera working</span>';
+            stream.getTracks().forEach(track => track.stop());
+        } catch (error) {
+            document.getElementById('camera-status').innerHTML = 
+                '<span class="text-danger"><i class="fas fa-times-circle"></i> Camera not accessible</span>';
+        }
+    });
+    
+    document.getElementById('check-microphone').addEventListener('click', async function() {
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            document.getElementById('microphone-status').innerHTML = 
+                '<span class="text-success"><i class="fas fa-check-circle"></i> Microphone working</span>';
+            stream.getTracks().forEach(track => track.stop());
+        } catch (error) {
+            document.getElementById('microphone-status').innerHTML = 
+                '<span class="text-danger"><i class="fas fa-times-circle"></i> Microphone not accessible</span>';
+        }
+    });
+});
+</script>

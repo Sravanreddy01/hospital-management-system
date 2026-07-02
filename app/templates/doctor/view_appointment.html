@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+
+{% block title %}Appointment Details - Hospital Management System{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('doctor.dashboard') }}">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a href="{{ url_for('doctor.appointments') }}">Appointments</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Appointment Details</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+    
+    <div class="row mb-4">
+        <div class="col-12 d-flex justify-content-between align-items-center">
+            <h1>Appointment Details</h1>
+            <div>
+                {% if appointment.status == 'confirmed' %}
+                    <a href="{{ url_for('doctor.create_medical_record', appointment_id=appointment.id) }}" class="btn btn-success">
+                        <i class="fas fa-file-medical me-2"></i>Create Medical Record
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-12">
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h3 class="mb-0">Appointment #{{ appointment.appointment_number }}</h3>
+                        </div>
+                        <div class="col-md-6 text-md-end">
+                            <p class="mb-0">Scheduled: {{ appointment.appointment_date.strftime('%Y-%m-%d') }} at {{ appointment.appointment_time.strftime('%H:%M') }}</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h5>Patient Information</h5>
+                            <p><strong>Name:</strong> {{ appointment.patient.user.first_name }} {{ appointment.patient.user.last_name }}</p>
+                            <p><strong>MRN:</strong> {{ appointment.patient.medical_record_number }}</p>
+                            <p><strong>Date of Birth:</strong> {{ appointment.patient.user.date_of_birth.strftime('%Y-%m-%d') if appointment.patient.user.date_of_birth else 'N/A' }}</p>
+                            <p><strong>Blood Type:</strong> {{ appointment.patient.blood_type or 'N/A' }}</p>
+                            <p><strong>Phone:</strong> {{ appointment.patient.user.phone or 'N/A' }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h5>Appointment Information</h5>
+                            <p><strong>Doctor:</strong> Dr. {{ appointment.doctor.user.first_name }} {{ appointment.doctor.user.last_name }}</p>
+                            <p><strong>Department:</strong> {{ appointment.department.name }}</p>
+                            <p><strong>Status:</strong> 
+                                <span class="badge badge-{{ appointment.status }}">
+                                    {{ appointment.status|title }}
+                                </span>
+                            </p>
+                            <p><strong>Priority:</strong> 
+                                <span class="badge bg-{{ 'danger' if appointment.priority == 'emergency' else 'warning' if appointment.priority == 'urgent' else 'primary' }}">
+                                    {{ appointment.priority|title }}
+                                </span>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h3 class="mb-0">Reason for Visit</h3>
+                </div>
+                <div class="card-body">
+                    <p>{{ appointment.reason or 'No reason provided.' }}</p>
+                </div>
+            </div>
+            
+            {% if appointment.notes %}
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h3 class="mb-0">Additional Notes</h3>
+                </div>
+                <div class="card-body">
+                    <p>{{ appointment.notes }}</p>
+                </div>
+            </div>
+            {% endif %}
+            
+            {% if appointment.medical_records %}
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h3 class="mb-0">Medical Records</h3>
+                    <a href="{{ url_for('doctor.create_medical_record', appointment_id=appointment.id) }}" class="btn btn-sm btn-primary">
+                        <i class="fas fa-plus me-2"></i>Add Record
+                    </a>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Diagnosis</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for record in appointment.medical_records %}
+                                <tr>
+                                    <td>{{ record.created_at.strftime('%Y-%m-%d') }}</td>
+                                    <td>{{ record.diagnosis[:50] }}{% if record.diagnosis|length > 50 %}...{% endif %}</td>
+                                    <td>
+                                        <a href="{{ url_for('doctor.view_medical_record', id=record.id) }}" class="btn btn-sm btn-outline-primary">View</a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+            
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="mb-0">Actions</h3>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex flex-wrap gap-2">
+                        {% if appointment.status == 'scheduled' %}
+                            <button class="btn btn-success" onclick="confirmAppointment({{ appointment.id }})">
+                                <i class="fas fa-check-circle me-2"></i>Confirm Appointment
+                            </button>
+                        {% endif %}
+                        
+                        {% if appointment.status in ['scheduled', 'confirmed'] %}
+                            <button class="btn btn-danger" onclick="cancelAppointment({{ appointment.id }})">
+                                <i class="fas fa-times-circle me-2"></i>Cancel Appointment
+                            </button>
+                        {% endif %}
+                        
+                        {% if appointment.status == 'confirmed' %}
+                            <a href="{{ url_for('doctor.create_medical_record', appointment_id=appointment.id) }}" class="btn btn-primary">
+                                <i class="fas fa-file-medical me-2"></i>Create Medical Record
+                            </a>
+                        {% endif %}
+                        
+                        <button class="btn btn-info" onclick="sendMessage({{ appointment.patient.user.id }})">
+                            <i class="fas fa-comment-medical me-2"></i>Message Patient
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Confirm appointment
+    function confirmAppointment(appointmentId) {
+        if (confirm('Are you sure you want to confirm this appointment?')) {
+            // In a real application, this would make an AJAX call to confirm the appointment
+            alert('Appointment confirmation functionality would be implemented here.');
+        }
+    }
+    
+    // Cancel appointment
+    function cancelAppointment(appointmentId) {
+        if (confirm('Are you sure you want to cancel this appointment?')) {
+            // In a real application, this would make an AJAX call to cancel the appointment
+            alert('Appointment cancellation functionality would be implemented here.');
+        }
+    }
+    
+    // Send message to patient
+    function sendMessage(patientId) {
+        // In a real application, this would open a messaging interface
+        alert('Messaging functionality would be implemented here.');
+    }
+</script>
+{% endblock %}

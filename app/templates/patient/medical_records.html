@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+
+{% block title %}Medical Records - Hospital Management System{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('patient.dashboard') }}">Dashboard</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Medical Records</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+    
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1>My Medical Records</h1>
+            <p class="text-muted">View your complete medical history and records</p>
+        </div>
+    </div>
+    
+    <!-- Filter and Search -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="input-group">
+                <span class="input-group-text"><i class="fas fa-search"></i></span>
+                <input type="text" class="form-control" id="searchInput" placeholder="Search medical records..." onkeyup="searchTable('searchInput', 'recordsTable')">
+            </div>
+        </div>
+        <div class="col-md-6">
+            <select class="form-select" onchange="filterRecords(this.value)">
+                <option value="">All Records</option>
+                <option value="2024">2024</option>
+                <option value="2023">2023</option>
+                <option value="2022">2022</option>
+            </select>
+        </div>
+    </div>
+    
+    <!-- Medical Records Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    {% if medical_records %}
+                        <div class="table-responsive">
+                            <table class="table table-hover" id="recordsTable">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Doctor</th>
+                                        <th>Department</th>
+                                        <th>Diagnosis</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for record in medical_records %}
+                                        <tr class="record-row" data-year="{{ record.created_at.year }}">
+                                            <td>{{ record.created_at.strftime('%Y-%m-%d') }}</td>
+                                            <td>Dr. {{ record.doctor.user.first_name }} {{ record.doctor.user.last_name }}</td>
+                                            <td>{{ record.doctor.department.name if record.doctor.department else 'N/A' }}</td>
+                                            <td>{{ record.diagnosis[:50] }}{% if record.diagnosis|length > 50 %}...{% endif %}</td>
+                                            <td>
+                                                <a href="{{ url_for('patient.view_medical_record', id=record.id) }}" class="btn btn-sm btn-outline-primary">View Details</a>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-file-medical fa-3x text-muted mb-3"></i>
+                            <h4>No medical records found</h4>
+                            <p class="text-muted">You don't have any medical records yet.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Filter records by year
+    function filterRecords(year) {
+        const rows = document.querySelectorAll('.record-row');
+        rows.forEach(row => {
+            if (year === '' || row.dataset.year === year) {
+                row.style.display = '';
+            } else {
+                row.style.display = 'none';
+            }
+        });
+    }
+    
+    // Search functionality
+    function searchTable(inputId, tableId) {
+        var input, filter, table, tr, td, i, txtValue;
+        input = document.getElementById(inputId);
+        filter = input.value.toUpperCase();
+        table = document.getElementById(tableId);
+        tr = table.getElementsByTagName("tr");
+        
+        for (i = 1; i < tr.length; i++) {
+            tr[i].style.display = "none";
+            td = tr[i].getElementsByTagName("td");
+            for (var j = 0; j < td.length; j++) {
+                if (td[j]) {
+                    txtValue = td[j].textContent || td[j].innerText;
+                    if (txtValue.toUpperCase().indexOf(filter) > -1) {
+                        tr[i].style.display = "";
+                        break;
+                    }
+                }
+            }
+        }
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,25 @@
+<!-- components/modal.html - Reusable Bootstrap modal scaffold -->
+<!--
+    Usage: {% include "components/modal.html" with modal_id="confirmModal" modal_title="Confirm Action" %}
+    Then add modal body content in the calling template via the modal_body block.
+-->
+<div class="modal fade" id="{{ modal_id | default('genericModal') }}" tabindex="-1"
+     aria-labelledby="{{ modal_id | default('genericModal') }}Label" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered {{ modal_size | default('') }}">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="{{ modal_id | default('genericModal') }}Label">
+                    {{ modal_title | default('Modal') }}
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                {% block modal_body %}{{ modal_body | default('') }}{% endblock %}
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                {% block modal_footer %}{% endblock %}
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,44 @@
+# requirements.txt
+
+# Core Flask
+Flask==3.0.0
+Flask-SQLAlchemy==3.1.1
+Flask-Migrate==4.0.5
+Flask-Login==0.6.3
+Flask-WTF==1.2.1
+
+# Database
+SQLAlchemy==2.0.23
+PyMySQL==1.1.0
+cryptography==41.0.7
+
+# Authentication & Security
+Werkzeug==3.0.1
+bcrypt==4.1.1
+python-dotenv==1.0.0
+
+# Form Validation
+WTForms==3.1.1
+email-validator==2.1.0
+
+# Email
+Flask-Mail==0.9.1
+
+# Data Serialization
+Marshmallow==3.20.1
+
+# Utilities
+requests==2.31.0
+Pillow==10.1.0
+
+# Logging & Monitoring
+python-logging-loki==0.3.1
+
+# Development
+pytest==7.4.3
+pytest-cov==4.1.0
+black==23.12.0
+flake8==6.1.0
+
+# Production Server
+gunicorn==21.2.0

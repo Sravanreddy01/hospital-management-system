@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard - Hospital Management System{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row">
+        <div class="col-12">
+            <h1 class="mb-4">Admin Dashboard</h1>
+            <p class="lead">System Overview and Management</p>
+        </div>
+    </div>
+    
+    <!-- Quick Stats -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-4">
+            <div class="card stats-card bg-blue">
+                <div class="card-body text-center">
+                    <i class="fas fa-users fa-2x"></i>
+                    <h3 class="mt-2">{{ total_users }}</h3>
+                    <p class="mb-0">Total Users</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-4">
+            <div class="card stats-card bg-green">
+                <div class="card-body text-center">
+                    <i class="fas fa-user-injured fa-2x"></i>
+                    <h3 class="mt-2">{{ total_patients }}</h3>
+                    <p class="mb-0">Patients</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-4">
+            <div class="card stats-card bg-orange">
+                <div class="card-body text-center">
+                    <i class="fas fa-user-md fa-2x"></i>
+                    <h3 class="mt-2">{{ total_doctors }}</h3>
+                    <p class="mb-0">Doctors</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-4">
+            <div class="card stats-card bg-red">
+                <div class="card-body text-center">
+                    <i class="fas fa-calendar-check fa-2x"></i>
+                    <h3 class="mt-2">{{ total_appointments }}</h3>
+                    <p class="mb-0">Appointments</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Charts Row -->
+    <div class="row mb-4">
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="mb-0">User Distribution</h3>
+                </div>
+                <div class="card-body">
+                    <canvas id="userDistributionChart" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="mb-0">Appointments by Department</h3>
+                </div>
+                <div class="card-body">
+                    <canvas id="appointmentsByDeptChart" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Recent Activity -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h3 class="mb-0">Recent Activity</h3>
+                    <a href="{{ url_for('admin.activity_logs') }}" class="btn btn-primary btn-sm">View All Logs</a>
+                </div>
+                <div class="card-body">
+                    {% if recent_activity %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Timestamp</th>
+                                        <th>User</th>
+                                        <th>Action</th>
+                                        <th>Description</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for activity in recent_activity[:10] %}
+                                        <tr>
+                                            <td>{{ activity.timestamp.strftime('%Y-%m-%d %H:%M') }}</td>
+                                            <td>{{ activity.user.first_name }} {{ activity.user.last_name }}</td>
+                                            <td>{{ activity.action }}</td>
+                                            <td>{{ activity.description }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="text-center text-muted">No recent activity found.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Quick Actions -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="mb-0">Quick Actions</h3>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <a href="{{ url_for('admin.users') }}" class="btn btn-primary w-100">
+                                <i class="fas fa-users me-2"></i>Manage Users
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <a href="{{ url_for('admin.departments') }}" class="btn btn-success w-100">
+                                <i class="fas fa-building me-2"></i>Departments
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <a href="{{ url_for('admin.medicines') }}" class="btn btn-info w-100">
+                                <i class="fas fa-pills me-2"></i>Medicines
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <a href="{{ url_for('admin.reports') }}" class="btn btn-warning w-100">
+                                <i class="fas fa-chart-bar me-2"></i>Reports
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // User Distribution Chart
+    document.addEventListener('DOMContentLoaded', function() {
+        var userCtx = document.getElementById('userDistributionChart').getContext('2d');
+        var userChart = new Chart(userCtx, {
+            type: 'pie',
+            data: {
+                labels: ['Patients', 'Doctors', 'Admins', 'Staff'],
+                datasets: [{
+                    data: [{{ patient_count }}, {{ doctor_count }}, {{ admin_count }}, {{ staff_count }}],
+                    backgroundColor: [
+                        '#28a745',
+                        '#007bff',
+                        '#dc3545',
+                        '#ffc107'
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                    }
+                }
+            }
+        });
+        
+        // Appointments by Department Chart
+        var deptCtx = document.getElementById('appointmentsByDeptChart').getContext('2d');
+        var deptChart = new Chart(deptCtx, {
+            type: 'bar',
+            data: {
+                labels: [{% for dept in departments %}'{{ dept.name }}'{% if not loop.last %}, {% endif %}{% endfor %}],
+                datasets: [{
+                    label: 'Appointments',
+                    data: [{% for count in appointment_counts %}{{ count }}{% if not loop.last %}, {% endif %}{% endfor %}],
+                    backgroundColor: '#007bff'
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

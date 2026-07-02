@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+
+{% block title %}Patient Dashboard - Hospital Management System{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row">
+        <div class="col-12">
+            <h1 class="mb-4">Welcome, {{ current_user.first_name }} {{ current_user.last_name }}</h1>
+            <p class="lead">Patient ID: {{ current_user.patient.medical_record_number }}</p>
+        </div>
+    </div>
+    
+    <!-- Quick Stats -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-4">
+            <div class="card stats-card bg-blue">
+                <div class="card-body text-center">
+                    <i class="fas fa-calendar-check fa-2x"></i>
+                    <h3 class="mt-2">{{ upcoming_appointments|length }}</h3>
+                    <p class="mb-0">Upcoming Appointments</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-4">
+            <div class="card stats-card bg-green">
+                <div class="card-body text-center">
+                    <i class="fas fa-file-medical fa-2x"></i>
+                    <h3 class="mt-2">{{ medical_records|length }}</h3>
+                    <p class="mb-0">Medical Records</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-4">
+            <div class="card stats-card bg-orange">
+                <div class="card-body text-center">
+                    <i class="fas fa-prescription-bottle fa-2x"></i>
+                    <h3 class="mt-2">{{ active_prescriptions|length }}</h3>
+                    <p class="mb-0">Active Prescriptions</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-4">
+            <div class="card stats-card bg-red">
+                <div class="card-body text-center">
+                    <i class="fas fa-file-invoice-dollar fa-2x"></i>
+                    <h3 class="mt-2">{{ unpaid_bills|length }}</h3>
+                    <p class="mb-0">Unpaid Bills</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Upcoming Appointments -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h3 class="mb-0">Upcoming Appointments</h3>
+                    <a href="{{ url_for('patient.appointments') }}" class="btn btn-primary btn-sm">View All</a>
+                </div>
+                <div class="card-body">
+                    {% if upcoming_appointments %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Date & Time</th>
+                                        <th>Doctor</th>
+                                        <th>Department</th>
+                                        <th>Status</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for appointment in upcoming_appointments[:5] %}
+                                        <tr>
+                                            <td>{{ appointment.appointment_date.strftime('%Y-%m-%d') }} at {{ appointment.appointment_time.strftime('%H:%M') }}</td>
+                                            <td>Dr. {{ appointment.doctor.user.first_name }} {{ appointment.doctor.user.last_name }}</td>
+                                            <td>{{ appointment.department.name }}</td>
+                                            <td>
+                                                <span class="badge badge-{{ appointment.status }}">
+                                                    {{ appointment.status|title }}
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <a href="{{ url_for('patient.view_appointment', id=appointment.id) }}" class="btn btn-sm btn-outline-primary">View</a>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="text-center text-muted">No upcoming appointments. <a href="{{ url_for('patient.book_appointment') }}">Book one now</a>.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Recent Medical Records -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h3 class="mb-0">Recent Medical Records</h3>
+                    <a href="{{ url_for('patient.medical_records') }}" class="btn btn-primary btn-sm">View All</a>
+                </div>
+                <div class="card-body">
+                    {% if medical_records %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Doctor</th>
+                                        <th>Diagnosis</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for record in medical_records[:5] %}
+                                        <tr>
+                                            <td>{{ record.created_at.strftime('%Y-%m-%d') }}</td>
+                                            <td>Dr. {{ record.doctor.user.first_name }} {{ record.doctor.user.last_name }}</td>
+                                            <td>{{ record.diagnosis[:50] }}{% if record.diagnosis|length > 50 %}...{% endif %}</td>
+                                            <td>
+                                                <a href="{{ url_for('patient.view_medical_record', id=record.id) }}" class="btn btn-sm btn-outline-primary">View</a>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="text-center text-muted">No medical records available.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Active Prescriptions -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h3 class="mb-0">Active Prescriptions</h3>
+                    <a href="{{ url_for('patient.prescriptions') }}" class="btn btn-primary btn-sm">View All</a>
+                </div>
+                <div class="card-body">
+                    {% if active_prescriptions %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Medicine</th>
+                                        <th>Dosage</th>
+                                        <th>Frequency</th>
+                                        <th>Duration</th>
+                                        <th>Prescribed On</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for prescription in active_prescriptions[:5] %}
+                                        <tr>
+                                            <td>{{ prescription.medicine.name if prescription.medicine else 'N/A' }}</td>
+                                            <td>{{ prescription.dosage }}</td>
+                                            <td>{{ prescription.frequency }}</td>
+                                            <td>{{ prescription.duration }}</td>
+                                            <td>{{ prescription.prescribed_at.strftime('%Y-%m-%d') }}</td>
+                                            <td>
+                                                <a href="{{ url_for('patient.view_prescription', id=prescription.id) }}" class="btn btn-sm btn-outline-primary">View</a>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="text-center text-muted">No active prescriptions.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

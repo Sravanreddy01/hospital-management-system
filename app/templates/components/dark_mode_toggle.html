@@ -1,0 +1,188 @@
+<!-- Dark Mode Toggle Component -->
+<div class="dark-mode-toggle">
+    <button class="btn btn-outline-secondary" id="theme-toggle" aria-label="Toggle dark mode">
+        <i class="fas fa-moon" id="theme-icon"></i>
+        <span class="ms-2 d-none d-sm-inline">Dark Mode</span>
+    </button>
+</div>
+
+<style>
+    :root {
+        --bg-primary: #ffffff;
+        --bg-secondary: #f8f9fa;
+        --bg-tertiary: #e9ecef;
+        --text-primary: #212529;
+        --text-secondary: #6c757d;
+        --border-color: #dee2e6;
+        --card-bg: #ffffff;
+        --table-bg: #ffffff;
+        --table-hover: #f8f9fa;
+        --input-bg: #ffffff;
+        --shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+    }
+
+    [data-theme="dark"] {
+        --bg-primary: #1a1a2e;
+        --bg-secondary: #16213e;
+        --bg-tertiary: #0f3460;
+        --text-primary: #eaeaea;
+        --text-secondary: #a0a0a0;
+        --border-color: #2d3748;
+        --card-bg: #1a1a2e;
+        --table-bg: #16213e;
+        --table-hover: #0f3460;
+        --input-bg: #16213e;
+        --shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.3);
+    }
+
+    body {
+        background-color: var(--bg-primary);
+        color: var(--text-primary);
+        transition: background-color 0.3s ease, color 0.3s ease;
+    }
+
+    .card {
+        background-color: var(--card-bg);
+        border-color: var(--border-color);
+        transition: background-color 0.3s ease, border-color 0.3s ease;
+    }
+
+    .table {
+        background-color: var(--table-bg);
+        color: var(--text-primary);
+    }
+
+    .table-hover tbody tr:hover {
+        background-color: var(--table-hover);
+    }
+
+    .form-control, .form-select {
+        background-color: var(--input-bg);
+        border-color: var(--border-color);
+        color: var(--text-primary);
+    }
+
+    .navbar {
+        background-color: var(--bg-secondary) !important;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .sidebar {
+        background-color: var(--bg-secondary);
+        border-right: 1px solid var(--border-color);
+    }
+
+    .sidebar-link {
+        color: var(--text-primary);
+    }
+
+    .sidebar-link:hover {
+        background-color: var(--bg-tertiary);
+    }
+
+    .dropdown-menu {
+        background-color: var(--card-bg);
+        border-color: var(--border-color);
+    }
+
+    .dropdown-item {
+        color: var(--text-primary);
+    }
+
+    .dropdown-item:hover {
+        background-color: var(--bg-tertiary);
+    }
+
+    .modal-content {
+        background-color: var(--card-bg);
+        color: var(--text-primary);
+    }
+
+    .modal-header, .modal-footer {
+        border-color: var(--border-color);
+    }
+
+    .list-group-item {
+        background-color: var(--card-bg);
+        border-color: var(--border-color);
+        color: var(--text-primary);
+    }
+
+    .list-group-item:hover {
+        background-color: var(--bg-tertiary);
+    }
+
+    .badge {
+        color: var(--text-primary);
+    }
+
+    .alert {
+        background-color: var(--bg-tertiary);
+        border-color: var(--border-color);
+        color: var(--text-primary);
+    }
+
+    .btn-outline-secondary {
+        border-color: var(--border-color);
+        color: var(--text-primary);
+    }
+
+    .btn-outline-secondary:hover {
+        background-color: var(--bg-tertiary);
+        color: var(--text-primary);
+    }
+
+    .chart-container {
+        background-color: var(--card-bg);
+        border-radius: 0.5rem;
+        padding: 1rem;
+    }
+</style>
+
+<script>
+    // Dark mode toggle functionality
+    document.addEventListener('DOMContentLoaded', function() {
+        const themeToggle = document.getElementById('theme-toggle');
+        const themeIcon = document.getElementById('theme-icon');
+        
+        // Check for saved theme preference or default to light
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+        updateIcon(savedTheme);
+        
+        themeToggle.addEventListener('click', function() {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+            
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateIcon(newTheme);
+            
+            // Dispatch custom event for other components to listen
+            window.dispatchEvent(new CustomEvent('themeChanged', { detail: { theme: newTheme } }));
+        });
+        
+        function updateIcon(theme) {
+            if (theme === 'dark') {
+                themeIcon.classList.remove('fa-moon');
+                themeIcon.classList.add('fa-sun');
+                themeToggle.querySelector('span').textContent = 'Light Mode';
+            } else {
+                themeIcon.classList.remove('fa-sun');
+                themeIcon.classList.add('fa-moon');
+                themeToggle.querySelector('span').textContent = 'Dark Mode';
+            }
+        }
+        
+        // Listen for system theme changes
+        if (window.matchMedia) {
+            window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function(e) {
+                if (!localStorage.getItem('theme')) {
+                    const newTheme = e.matches ? 'dark' : 'light';
+                    document.documentElement.setAttribute('data-theme', newTheme);
+                    updateIcon(newTheme);
+                }
+            });
+        }
+    });
+</script>

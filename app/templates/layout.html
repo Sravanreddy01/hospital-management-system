@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- Dashboard layout with sidebar -->
+<div class="layout-wrapper">
+
+    <!-- Sidebar -->
+    {% include "components/sidebar.html" %}
+
+    <!-- Main content area -->
+    <div class="layout-main">
+
+        <!-- Top Navbar -->
+        {% include "components/navbar.html" %}
+
+        <!-- Page Body -->
+        <main class="layout-content">
+
+            <!-- Breadcrumb -->
+            {% include "components/breadcrumb.html" %}
+
+            <!-- Page heading -->
+            {% block page_header %}
+            <div class="page-header mb-4">
+                <h1 class="page-title">{% block page_title %}{% endblock %}</h1>
+                <div class="page-actions">{% block page_actions %}{% endblock %}</div>
+            </div>
+            {% endblock %}
+
+            <!-- Main page content -->
+            {% block page_content %}{% endblock %}
+
+        </main>
+
+        <!-- Footer -->
+        {% include "components/footer.html" %}
+
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+{{ super() }}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/utils.js') }}"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script src="{{ url_for('static', filename='js/filters.js') }}"></script>
+{{ super() }}
+{% endblock %}

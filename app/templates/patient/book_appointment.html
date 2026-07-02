@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}Book Appointment - Hospital Management System{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('patient.dashboard') }}">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a href="{{ url_for('patient.appointments') }}">Appointments</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Book Appointment</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+    
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="mb-0">Book New Appointment</h3>
+                </div>
+                <div class="card-body">
+                    <form method="POST" class="needs-validation" novalidate>
+                        {{ form.hidden_tag() }}
+                        
+                        <div class="mb-3">
+                            <label for="{{ form.department.id }}" class="form-label">{{ form.department.label }}</label>
+                            {{ form.department(class="form-select") }}
+                            {% if form.department.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.department.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="{{ form.doctor.id }}" class="form-label">{{ form.doctor.label }}</label>
+                            {{ form.doctor(class="form-select") }}
+                            {% if form.doctor.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.doctor.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="{{ form.appointment_date.id }}" class="form-label">{{ form.appointment_date.label }}</label>
+                                {{ form.appointment_date(class="form-control") }}
+                                {% if form.appointment_date.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {% for error in form.appointment_date.errors %}
+                                            {{ error }}
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label for="{{ form.appointment_time.id }}" class="form-label">{{ form.appointment_time.label }}</label>
+                                {{ form.appointment_time(class="form-control") }}
+                                {% if form.appointment_time.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {% for error in form.appointment_time.errors %}
+                                            {{ error }}
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="{{ form.reason.id }}" class="form-label">{{ form.reason.label }}</label>
+                            {{ form.reason(class="form-control", rows="4") }}
+                            {% if form.reason.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.reason.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="{{ form.priority.id }}" class="form-label">{{ form.priority.label }}</label>
+                            {{ form.priority(class="form-select") }}
+                            {% if form.priority.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.priority.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="d-grid">
+                            {{ form.submit(class="btn btn-primary btn-lg") }}
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Update doctors when department changes
+    document.getElementById('{{ form.department.id }}').addEventListener('change', function() {
+        const departmentId = this.value;
+        const doctorSelect = document.getElementById('{{ form.doctor.id }}');
+        
+        // Clear current options
+        doctorSelect.innerHTML = '<option value="">Select a doctor...</option>';
+        
+        // In a real application, this would make an AJAX call to get doctors for the selected department
+        // For now, we'll just show a message
+        if (departmentId) {
+            doctorSelect.innerHTML += '<option value="1">Dr. John Smith - Cardiologist</option>';
+            doctorSelect.innerHTML += '<option value="2">Dr. Jane Doe - Cardiologist</option>';
+        }
+    });
+</script>
+{% endblock %}

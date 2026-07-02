@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+
+{% block title %}Medical Record Details - Hospital Management System{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('patient.dashboard') }}">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a href="{{ url_for('patient.medical_records') }}">Medical Records</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Record Details</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+    
+    <div class="row mb-4">
+        <div class="col-12 d-flex justify-content-between align-items-center">
+            <h1>Medical Record Details</h1>
+            <div>
+                <button class="btn btn-outline-primary" onclick="printContent('medicalRecordContent')">
+                    <i class="fas fa-print me-2"></i>Print
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row" id="medicalRecordContent">
+        <div class="col-12">
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h3 class="mb-0">Record #{{ medical_record.record_number }}</h3>
+                        </div>
+                        <div class="col-md-6 text-md-end">
+                            <p class="mb-0">Created: {{ medical_record.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h5>Patient Information</h5>
+                            <p><strong>Name:</strong> {{ medical_record.patient.user.first_name }} {{ medical_record.patient.user.last_name }}</p>
+                            <p><strong>MRN:</strong> {{ medical_record.patient.medical_record_number }}</p>
+                            <p><strong>Date of Birth:</strong> {{ medical_record.patient.user.date_of_birth.strftime('%Y-%m-%d') if medical_record.patient.user.date_of_birth else 'N/A' }}</p>
+                            <p><strong>Blood Type:</strong> {{ medical_record.patient.blood_type or 'N/A' }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h5>Doctor Information</h5>
+                            <p><strong>Name:</strong> Dr. {{ medical_record.doctor.user.first_name }} {{ medical_record.doctor.user.last_name }}</p>
+                            <p><strong>Specialization:</strong> {{ medical_record.doctor.specialization }}</p>
+                            <p><strong>Department:</strong> {{ medical_record.doctor.department.name if medical_record.doctor.department else 'N/A' }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h3 class="mb-0">Diagnosis & Treatment</h3>
+                </div>
+                <div class="card-body">
+                    <div class="mb-4">
+                        <h5>Diagnosis</h5>
+                        <p>{{ medical_record.diagnosis or 'No diagnosis recorded.' }}</p>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <h5>Symptoms</h5>
+                        <p>{{ medical_record.symptoms or 'No symptoms recorded.' }}</p>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <h5>Treatment</h5>
+                        <p>{{ medical_record.treatment or 'No treatment recorded.' }}</p>
+                    </div>
+                    
+                    <div>
+                        <h5>Notes</h5>
+                        <p>{{ medical_record.notes or 'No additional notes.' }}</p>
+                    </div>
+                </div>
+            </div>
+            
+            {% if medical_record.prescriptions %}
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h3 class="mb-0">Prescriptions</h3>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Medicine</th>
+                                    <th>Dosage</th>
+                                    <th>Frequency</th>
+                                    <th>Duration</th>
+                                    <th>Instructions</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for prescription in medical_record.prescriptions %}
+                                <tr>
+                                    <td>{{ prescription.medicine.name if prescription.medicine else prescription.prescription_number }}</td>
+                                    <td>{{ prescription.dosage }}</td>
+                                    <td>{{ prescription.frequency }}</td>
+                                    <td>{{ prescription.duration }}</td>
+                                    <td>{{ prescription.instructions or 'N/A' }}</td>
+                                    <td>
+                                        <span class="badge bg-{{ 'success' if prescription.status == 'active' else 'secondary' }}">
+                                            {{ prescription.status|title }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+            
+            {% if medical_record.lab_reports %}
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h3 class="mb-0">Lab Reports</h3>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Test</th>
+                                    <th>Date</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for report in medical_record.lab_reports %}
+                                <tr>
+                                    <td>{{ report.lab_test.name }}</td>
+                                    <td>{{ report.requested_at.strftime('%Y-%m-%d') }}</td>
+                                    <td>
+                                        <span class="badge bg-{{ 'success' if report.status == 'completed' else 'warning' if report.status == 'pending' else 'info' }}">
+                                            {{ report.status|title }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <a href="{{ url_for('patient.view_lab_report', id=report.id) }}" class="btn btn-sm btn-outline-primary">View Report</a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+            
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="mb-0">Vital Signs</h3>
+                </div>
+                <div class="card-body">
+                    {% if medical_record.vitals %}
+                        <pre>{{ medical_record.vitals }}</pre>
+                    {% else %}
+                        <p>No vital signs recorded.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

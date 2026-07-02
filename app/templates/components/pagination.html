@@ -1,0 +1,31 @@
+<!-- components/pagination.html -->
+{% if pagination and pagination.pages > 1 %}
+<nav aria-label="Page navigation" class="pagination-nav mt-4">
+    <ul class="pagination justify-content-center">
+        <li class="page-item {{ 'disabled' if not pagination.has_prev }}">
+            <a class="page-link" href="{{ url_for(request.endpoint, page=pagination.prev_num, **kwargs) if pagination.has_prev else '#' }}">
+                <i class="fas fa-chevron-left"></i>
+            </a>
+        </li>
+
+        {% for page_num in pagination.iter_pages(left_edge=2, right_edge=2, left_current=2, right_current=2) %}
+            {% if page_num %}
+                <li class="page-item {{ 'active' if page_num == pagination.page }}">
+                    <a class="page-link" href="{{ url_for(request.endpoint, page=page_num, **kwargs) }}">{{ page_num }}</a>
+                </li>
+            {% else %}
+                <li class="page-item disabled"><span class="page-link">…</span></li>
+            {% endif %}
+        {% endfor %}
+
+        <li class="page-item {{ 'disabled' if not pagination.has_next }}">
+            <a class="page-link" href="{{ url_for(request.endpoint, page=pagination.next_num, **kwargs) if pagination.has_next else '#' }}">
+                <i class="fas fa-chevron-right"></i>
+            </a>
+        </li>
+    </ul>
+    <p class="text-muted text-center small">
+        Showing {{ pagination.items | length }} of {{ pagination.total }} results
+    </p>
+</nav>
+{% endif %}

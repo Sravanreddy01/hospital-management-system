@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+
+{% block title %}Prescription Details - Hospital Management System{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('patient.dashboard') }}">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a href="{{ url_for('patient.prescriptions') }}">Prescriptions</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Prescription Details</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+    
+    <div class="row mb-4">
+        <div class="col-12 d-flex justify-content-between align-items-center">
+            <h1>Prescription Details</h1>
+            <div>
+                <button class="btn btn-outline-primary" onclick="printContent('prescriptionContent')">
+                    <i class="fas fa-print me-2"></i>Print
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row" id="prescriptionContent">
+        <div class="col-12">
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h3 class="mb-0">Prescription #{{ prescription.prescription_number }}</h3>
+                        </div>
+                        <div class="col-md-6 text-md-end">
+                            <p class="mb-0">Prescribed: {{ prescription.prescribed_at.strftime('%Y-%m-%d %H:%M') }}</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h5>Patient Information</h5>
+                            <p><strong>Name:</strong> {{ prescription.patient.user.first_name }} {{ prescription.patient.user.last_name }}</p>
+                            <p><strong>MRN:</strong> {{ prescription.patient.medical_record_number }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h5>Doctor Information</h5>
+                            <p><strong>Name:</strong> Dr. {{ prescription.doctor.user.first_name }} {{ prescription.doctor.user.last_name }}</p>
+                            <p><strong>Specialization:</strong> {{ prescription.doctor.specialization }}</p>
+                            <p><strong>License:</strong> {{ prescription.doctor.license_number }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h3 class="mb-0">Medication Details</h3>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h5>Medicine</h5>
+                            <p><strong>Name:</strong> {{ prescription.medicine.name if prescription.medicine else 'N/A' }}</p>
+                            <p><strong>Generic Name:</strong> {{ prescription.medicine.generic_name if prescription.medicine else 'N/A' }}</p>
+                            <p><strong>Dosage Form:</strong> {{ prescription.medicine.dosage_form if prescription.medicine else 'N/A' }}</p>
+                            <p><strong>Strength:</strong> {{ prescription.medicine.strength if prescription.medicine else 'N/A' }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h5>Prescription Information</h5>
+                            <p><strong>Dosage:</strong> {{ prescription.dosage }}</p>
+                            <p><strong>Frequency:</strong> {{ prescription.frequency }}</p>
+                            <p><strong>Duration:</strong> {{ prescription.duration }}</p>
+                            <p><strong>Status:</strong> 
+                                <span class="badge bg-{{ 'success' if prescription.status == 'active' else 'secondary' if prescription.status == 'dispensed' else 'danger' if prescription.status == 'expired' else 'warning' }}">
+                                    {{ prescription.status|title }}
+                                </span>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h3 class="mb-0">Instructions</h3>
+                </div>
+                <div class="card-body">
+                    <p>{{ prescription.instructions or 'No special instructions provided.' }}</p>
+                </div>
+            </div>
+            
+            {% if prescription.expires_at %}
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h3 class="mb-0">Expiry Information</h3>
+                </div>
+                <div class="card-body">
+                    <p><strong>Expires On:</strong> {{ prescription.expires_at.strftime('%Y-%m-%d') }}</p>
+                    {% if prescription.is_expired() %}
+                        <div class="alert alert-warning">
+                            <i class="fas fa-exclamation-triangle me-2"></i>This prescription has expired.
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+            
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="mb-0">Actions</h3>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex flex-wrap gap-2">
+                        <button class="btn btn-primary" onclick="printContent('prescriptionContent')">
+                            <i class="fas fa-print me-2"></i>Print Prescription
+                        </button>
+                        {% if prescription.status == 'active' %}
+                            <button class="btn btn-success" onclick="requestRefill({{ prescription.id }})">
+                                <i class="fas fa-sync-alt me-2"></i>Request Refill
+                            </button>
+                        {% endif %}
+                        <button class="btn btn-info" onclick="downloadAsPDF({{ prescription.id }})">
+                            <i class="fas fa-file-pdf me-2"></i>Download as PDF
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Request refill
+    function requestRefill(prescriptionId) {
+        if (confirm('Would you like to request a refill for this prescription?')) {
+            // In a real application, this would make an AJAX call to request a refill
+            alert('Prescription refill request functionality would be implemented here.');
+        }
+    }
+    
+    // Download as PDF
+    function downloadAsPDF(prescriptionId) {
+        // In a real application, this would generate a PDF of the prescription
+        alert('PDF download functionality would be implemented here.');
+    }
+</script>
+{% endblock %}

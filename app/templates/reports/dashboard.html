@@ -1,0 +1,632 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics Dashboard{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="mb-3">
+                <i class="fas fa-chart-line me-2"></i>Analytics Dashboard
+            </h2>
+            <div class="d-flex gap-2">
+                <select class="form-select w-auto" id="period-selector">
+                    <option value="week">Last Week</option>
+                    <option value="month" selected>Last Month</option>
+                    <option value="year">Last Year</option>
+                </select>
+                <button class="btn btn-outline-primary" id="refresh-btn">
+                    <i class="fas fa-sync-alt me-2"></i>Refresh
+                </button>
+                <button class="btn btn-outline-success" id="export-btn">
+                    <i class="fas fa-download me-2"></i>Export Report
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Overview Stats Cards -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card stat-card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-2">Total Patients</h6>
+                            <h3 class="mb-0" id="total-patients">-</h3>
+                            <small class="text-success" id="new-patients">
+                                <i class="fas fa-arrow-up"></i> +0 new
+                            </small>
+                        </div>
+                        <div class="stat-icon bg-primary">
+                            <i class="fas fa-users"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card stat-card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-2">Total Appointments</h6>
+                            <h3 class="mb-0" id="total-appointments">-</h3>
+                            <small class="text-success" id="completed-appointments">
+                                <i class="fas fa-check"></i> 0 completed
+                            </small>
+                        </div>
+                        <div class="stat-icon bg-success">
+                            <i class="fas fa-calendar-check"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card stat-card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-2">Total Revenue</h6>
+                            <h3 class="mb-0" id="total-revenue">$-</h3>
+                            <small class="text-info" id="total-payments">
+                                <i class="fas fa-credit-card"></i> $0 collected
+                            </small>
+                        </div>
+                        <div class="stat-icon bg-info">
+                            <i class="fas fa-dollar-sign"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card stat-card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-2">Active Admissions</h6>
+                            <h3 class="mb-0" id="active-admissions">-</h3>
+                            <small class="text-warning" id="pending-labs">
+                                <i class="fas fa-flask"></i> 0 pending labs
+                            </small>
+                        </div>
+                        <div class="stat-icon bg-warning">
+                            <i class="fas fa-bed"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row 1 -->
+    <div class="row mb-4">
+        <div class="col-lg-8 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Revenue Trend</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="revenue-chart" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Revenue by Department</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="department-revenue-chart" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row 2 -->
+    <div class="row mb-4">
+        <div class="col-lg-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Patient Registration Trend</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="patient-trend-chart" height="250"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Appointment Status Distribution</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="appointment-status-chart" height="250"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row 3 -->
+    <div class="row mb-4">
+        <div class="col-lg-4 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Patient Demographics</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="demographics-chart" height="250"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Doctor Performance</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="doctor-performance-chart" height="250"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Laboratory Statistics</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="lab-statistics-chart" height="250"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Activity Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Recent System Activity</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Timestamp</th>
+                                    <th>User</th>
+                                    <th>Action</th>
+                                    <th>Entity</th>
+                                    <th>Description</th>
+                                </tr>
+                            </thead>
+                            <tbody id="activity-table-body">
+                                <tr>
+                                    <td colspan="5" class="text-center">Loading...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.stat-card {
+    border: none;
+    border-radius: 12px;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+    transition: transform 0.3s, box-shadow 0.3s;
+}
+
+.stat-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+}
+
+.stat-icon {
+    width: 60px;
+    height: 60px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    color: white;
+}
+
+.stat-icon.bg-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.stat-icon.bg-success {
+    background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+}
+
+.stat-icon.bg-info {
+    background: linear-gradient(135deg, #2193b0 0%, #6dd5ed 100%);
+}
+
+.stat-icon.bg-warning {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+}
+
+.card {
+    border: none;
+    border-radius: 12px;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+}
+
+.card-header {
+    background: transparent;
+    border-bottom: 1px solid var(--border-color);
+    padding: 1.25rem;
+}
+
+.card-title {
+    font-weight: 600;
+    color: var(--text-primary);
+}
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    let revenueChart, departmentChart, patientTrendChart, appointmentStatusChart;
+    let demographicsChart, doctorPerformanceChart, labChart;
+    
+    // Load overview stats
+    loadOverviewStats();
+    
+    // Load all charts
+    loadRevenueChart();
+    loadDepartmentChart();
+    loadPatientTrendChart();
+    loadAppointmentStatusChart();
+    loadDemographicsChart();
+    loadDoctorPerformanceChart();
+    loadLabStatisticsChart();
+    loadRecentActivity();
+    
+    // Period selector change
+    document.getElementById('period-selector').addEventListener('change', function() {
+        loadOverviewStats();
+        loadRevenueChart();
+        loadPatientTrendChart();
+        loadAppointmentStatusChart();
+    });
+    
+    // Refresh button
+    document.getElementById('refresh-btn').addEventListener('click', function() {
+        loadOverviewStats();
+        loadRevenueChart();
+        loadPatientTrendChart();
+        loadAppointmentStatusChart();
+        loadRecentActivity();
+    });
+    
+    function loadOverviewStats() {
+        const period = document.getElementById('period-selector').value;
+        
+        fetch(`/reports/api/overview-stats?period=${period}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    document.getElementById('total-patients').textContent = data.data.total_patients;
+                    document.getElementById('new-patients').innerHTML = 
+                        `<i class="fas fa-arrow-up"></i> +${data.data.new_patients} new`;
+                    
+                    document.getElementById('total-appointments').textContent = data.data.total_appointments;
+                    document.getElementById('completed-appointments').innerHTML = 
+                        `<i class="fas fa-check"></i> ${data.data.completed_appointments} completed`;
+                    
+                    document.getElementById('total-revenue').textContent = 
+                        `$${data.data.total_revenue.toLocaleString()}`;
+                    document.getElementById('total-payments').innerHTML = 
+                        `<i class="fas fa-credit-card"></i> $${data.data.total_payments.toLocaleString()} collected`;
+                    
+                    document.getElementById('active-admissions').textContent = data.data.active_admissions;
+                    document.getElementById('pending-labs').innerHTML = 
+                        `<i class="fas fa-flask"></i> ${data.data.pending_lab_reports} pending labs`;
+                }
+            });
+    }
+    
+    function loadRevenueChart() {
+        const period = document.getElementById('period-selector').value;
+        
+        fetch(`/reports/api/revenue-report?period=${period}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    if (revenueChart) {
+                        revenueChart.destroy();
+                    }
+                    
+                    const ctx = document.getElementById('revenue-chart').getContext('2d');
+                    revenueChart = new Chart(ctx, {
+                        type: 'line',
+                        data: {
+                            labels: data.data.dates,
+                            datasets: [{
+                                label: 'Revenue',
+                                data: data.data.revenues,
+                                borderColor: '#667eea',
+                                backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                                fill: true,
+                                tension: 0.4
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: {
+                                    display: false
+                                }
+                            },
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    ticks: {
+                                        callback: function(value) {
+                                            return '$' + value.toLocaleString();
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    });
+                }
+            });
+    }
+    
+    function loadDepartmentChart() {
+        fetch('/reports/api/department-report')
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    if (departmentChart) {
+                        departmentChart.destroy();
+                    }
+                    
+                    const ctx = document.getElementById('department-revenue-chart').getContext('2d');
+                    departmentChart = new Chart(ctx, {
+                        type: 'doughnut',
+                        data: {
+                            labels: data.data.map(d => d.name),
+                            datasets: [{
+                                data: data.data.map(d => d.revenue),
+                                backgroundColor: [
+                                    '#667eea', '#764ba2', '#11998e', '#38ef7d',
+                                    '#2193b0', '#6dd5ed', '#f093fb', '#f5576c'
+                                ]
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: {
+                                    position: 'bottom'
+                                }
+                            }
+                        }
+                    });
+                }
+            });
+    }
+    
+    function loadPatientTrendChart() {
+        const period = document.getElementById('period-selector').value;
+        
+        fetch(`/reports/api/patient-report?period=${period}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    if (patientTrendChart) {
+                        patientTrendChart.destroy();
+                    }
+                    
+                    const ctx = document.getElementById('patient-trend-chart').getContext('2d');
+                    patientTrendChart = new Chart(ctx, {
+                        type: 'bar',
+                        data: {
+                            labels: data.data.registration_trends.dates,
+                            datasets: [{
+                                label: 'New Patients',
+                                data: data.data.registration_trends.counts,
+                                backgroundColor: '#11998e'
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: {
+                                    display: false
+                                }
+                            }
+                        }
+                    });
+                }
+            });
+    }
+    
+    function loadAppointmentStatusChart() {
+        const period = document.getElementById('period-selector').value;
+        
+        fetch(`/reports/api/appointment-report?period=${period}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    if (appointmentStatusChart) {
+                        appointmentStatusChart.destroy();
+                    }
+                    
+                    const ctx = document.getElementById('appointment-status-chart').getContext('2d');
+                    appointmentStatusChart = new Chart(ctx, {
+                        type: 'pie',
+                        data: {
+                            labels: data.data.status_distribution.labels,
+                            datasets: [{
+                                data: data.data.status_distribution.values,
+                                backgroundColor: [
+                                    '#667eea', '#11998e', '#f5576c', '#2193b0'
+                                ]
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: {
+                                    position: 'bottom'
+                                }
+                            }
+                        }
+                    });
+                }
+            });
+    }
+    
+    function loadDemographicsChart() {
+        fetch('/reports/api/patient-report?period=year')
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    if (demographicsChart) {
+                        demographicsChart.destroy();
+                    }
+                    
+                    const ctx = document.getElementById('demographics-chart').getContext('2d');
+                    demographicsChart = new Chart(ctx, {
+                        type: 'radar',
+                        data: {
+                            labels: data.data.gender_distribution.labels,
+                            datasets: [{
+                                label: 'Gender Distribution',
+                                data: data.data.gender_distribution.values,
+                                backgroundColor: 'rgba(102, 126, 234, 0.2)',
+                                borderColor: '#667eea',
+                                pointBackgroundColor: '#667eea'
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false
+                        }
+                    });
+                }
+            });
+    }
+    
+    function loadDoctorPerformanceChart() {
+        fetch('/reports/api/doctor-report?period=month')
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    if (doctorPerformanceChart) {
+                        doctorPerformanceChart.destroy();
+                    }
+                    
+                    const ctx = document.getElementById('doctor-performance-chart').getContext('2d');
+                    doctorPerformanceChart = new Chart(ctx, {
+                        type: 'bar',
+                        data: {
+                            labels: data.data.doctor_performance.slice(0, 5).map(d => d.name),
+                            datasets: [{
+                                label: 'Appointments',
+                                data: data.data.doctor_performance.slice(0, 5).map(d => d.appointments),
+                                backgroundColor: '#764ba2'
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            indexAxis: 'y',
+                            plugins: {
+                                legend: {
+                                    display: false
+                                }
+                            }
+                        }
+                    });
+                }
+            });
+    }
+    
+    function loadLabStatisticsChart() {
+        fetch('/reports/api/laboratory-report?period=month')
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    if (labChart) {
+                        labChart.destroy();
+                    }
+                    
+                    const ctx = document.getElementById('lab-statistics-chart').getContext('2d');
+                    labChart = new Chart(ctx, {
+                        type: 'polarArea',
+                        data: {
+                            labels: data.data.category_distribution.labels,
+                            datasets: [{
+                                data: data.data.category_distribution.values,
+                                backgroundColor: [
+                                    'rgba(102, 126, 234, 0.7)',
+                                    'rgba(17, 153, 142, 0.7)',
+                                    'rgba(245, 87, 108, 0.7)',
+                                    'rgba(33, 147, 176, 0.7)'
+                                ]
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: {
+                                    position: 'bottom'
+                                }
+                            }
+                        }
+                    });
+                }
+            });
+    }
+    
+    function loadRecentActivity() {
+        fetch('/reports/api/activity-report?period=week')
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    const tbody = document.getElementById('activity-table-body');
+                    tbody.innerHTML = '';
+                    
+                    data.data.recent_activities.forEach(activity => {
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td>${new Date(activity.timestamp).toLocaleString()}</td>
+                            <td>User ${activity.user_id}</td>
+                            <td><span class="badge bg-primary">${activity.action}</span></td>
+                            <td>${activity.entity_type}</td>
+                            <td>${activity.description}</td>
+                        `;
+                        tbody.appendChild(row);
+                    });
+                }
+            });
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}About Us - Hospital Management System{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('public.index') }}">Home</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">About Us</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+    
+    <div class="row mb-5">
+        <div class="col-12 text-center">
+            <h1 class="display-4 fw-bold mb-4">About Our Hospital</h1>
+            <p class="lead">Leading healthcare provider with a commitment to excellence and patient care</p>
+        </div>
+    </div>
+    
+    <div class="row mb-5">
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h3 class="card-title fw-bold">Our Mission</h3>
+                    <p class="card-text">To provide exceptional healthcare services that improve the health and well-being of our community through compassionate care, advanced technology, and continuous innovation.</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h3 class="card-title fw-bold">Our Vision</h3>
+                    <p class="card-text">To be the leading healthcare institution recognized for excellence in patient care, medical education, and research, setting the standard for quality and innovation in healthcare delivery.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <h3 class="card-title fw-bold mb-4">Our History</h3>
+                    <p>Founded in 1999, our hospital has grown from a small community clinic to a comprehensive medical center serving thousands of patients annually. Throughout our journey, we've remained committed to our core values of compassion, integrity, excellence, and innovation.</p>
+                    <p>Over the years, we've invested heavily in cutting-edge medical technology, recruited world-class physicians, and expanded our facilities to better serve our community. Today, we're proud to offer specialized care across more than 15 medical disciplines with over 50 specialist physicians.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row mb-5">
+        <div class="col-12">
+            <h3 class="fw-bold mb-4 text-center">Our Leadership Team</h3>
+        </div>
+        
+        <div class="col-md-4 mb-4">
+            <div class="card text-center">
+                <div class="card-body">
+                    <img src="https://via.placeholder.com/150" alt="Dr. John Smith" class="rounded-circle mb-3 profile-picture">
+                    <h5 class="card-title">Dr. John Smith</h5>
+                    <p class="text-muted">Chief Executive Officer</p>
+                    <p class="card-text">With over 20 years of healthcare administration experience, Dr. Smith leads our organization with vision and dedication to patient care.</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4 mb-4">
+            <div class="card text-center">
+                <div class="card-body">
+                    <img src="https://via.placeholder.com/150" alt="Dr. Sarah Johnson" class="rounded-circle mb-3 profile-picture">
+                    <h5 class="card-title">Dr. Sarah Johnson</h5>
+                    <p class="text-muted">Chief Medical Officer</p>
+                    <p class="card-text">Board-certified physician with expertise in internal medicine and hospital operations, ensuring the highest standards of medical care.</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4 mb-4">
+            <div class="card text-center">
+                <div class="card-body">
+                    <img src="https://via.placeholder.com/150" alt="Dr. Michael Brown" class="rounded-circle mb-3 profile-picture">
+                    <h5 class="card-title">Dr. Michael Brown</h5>
+                    <p class="text-muted">Chief Nursing Officer</p>
+                    <p class="card-text">Registered nurse with extensive leadership experience, dedicated to promoting excellence in nursing practice and patient safety.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-12">
+            <div class="card bg-light">
+                <div class="card-body text-center">
+                    <h3 class="card-title fw-bold">Ready to Experience Our Care?</h3>
+                    <p class="card-text">Join thousands of satisfied patients who trust us with their healthcare needs.</p>
+                    <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-lg">Book an Appointment</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

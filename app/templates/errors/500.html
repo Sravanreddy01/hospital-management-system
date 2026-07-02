@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block body_class %}error-page{% endblock %}
+{% block content %}
+<div class="error-container">
+    <div class="error-content text-center">
+        <div class="error-code text-warning">500</div>
+        <h1 class="error-title">Internal Server Error</h1>
+        <p class="error-description text-muted">
+            Something went wrong on our end. Our team has been notified.
+            Please try again in a few moments.
+        </p>
+        <div class="error-actions mt-4">
+            <a href="{{ url_for('public.index') }}" class="btn btn-primary btn-lg me-2">
+                <i class="fas fa-home me-2"></i>Go Home
+            </a>
+            <button onclick="location.reload()" class="btn btn-outline-secondary btn-lg">
+                <i class="fas fa-redo me-2"></i>Retry
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+
+{% block title %}Doctor Dashboard - Hospital Management System{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row">
+        <div class="col-12">
+            <h1 class="mb-4">Welcome, Dr. {{ current_user.first_name }} {{ current_user.last_name }}</h1>
+            <p class="lead">Specialization: {{ current_user.doctor.specialization }}</p>
+        </div>
+    </div>
+    
+    <!-- Quick Stats -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-4">
+            <div class="card stats-card bg-blue">
+                <div class="card-body text-center">
+                    <i class="fas fa-calendar-check fa-2x"></i>
+                    <h3 class="mt-2">{{ today_appointments|length }}</h3>
+                    <p class="mb-0">Today's Appointments</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-4">
+            <div class="card stats-card bg-green">
+                <div class="card-body text-center">
+                    <i class="fas fa-user-injured fa-2x"></i>
+                    <h3 class="mt-2">{{ total_patients }}</h3>
+                    <p class="mb-0">Total Patients</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-4">
+            <div class="card stats-card bg-orange">
+                <div class="card-body text-center">
+                    <i class="fas fa-file-medical fa-2x"></i>
+                    <h3 class="mt-2">{{ pending_records }}</h3>
+                    <p class="mb-0">Pending Records</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-4">
+            <div class="card stats-card bg-red">
+                <div class="card-body text-center">
+                    <i class="fas fa-flask fa-2x"></i>
+                    <h3 class="mt-2">{{ pending_lab_requests }}</h3>
+                    <p class="mb-0">Lab Requests</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Today's Appointments -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h3 class="mb-0">Today's Appointments</h3>
+                    <a href="{{ url_for('doctor.appointments') }}" class="btn btn-primary btn-sm">View All</a>
+                </div>
+                <div class="card-body">
+                    {% if today_appointments %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Time</th>
+                                        <th>Patient</th>
+                                        <th>Reason</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for appointment in today_appointments[:5] %}
+                                        <tr>
+                                            <td>{{ appointment.appointment_time.strftime('%H:%M') }}</td>
+                                            <td>{{ appointment.patient.user.first_name }} {{ appointment.patient.user.last_name }}</td>
+                                            <td>{{ appointment.reason[:30] }}{% if appointment.reason|length > 30 %}...{% endif %}</td>
+                                            <td>
+                                                <span class="badge badge-{{ appointment.status }}">
+                                                    {{ appointment.status|title }}
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <a href="{{ url_for('doctor.view_appointment', id=appointment.id) }}" class="btn btn-sm btn-outline-primary">View</a>
+                                                {% if appointment.status == 'confirmed' %}
+                                                    <a href="{{ url_for('doctor.create_medical_record', appointment_id=appointment.id) }}" class="btn btn-sm btn-outline-success">Create Record</a>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="text-center text-muted">No appointments scheduled for today.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Recent Medical Records -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h3 class="mb-0">Recently Updated Medical Records</h3>
+                    <a href="{{ url_for('doctor.medical_records') }}" class="btn btn-primary btn-sm">View All</a>
+                </div>
+                <div class="card-body">
+                    {% if recent_records %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Patient</th>
+                                        <th>Diagnosis</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for record in recent_records[:5] %}
+                                        <tr>
+                                            <td>{{ record.updated_at.strftime('%Y-%m-%d') }}</td>
+                                            <td>{{ record.patient.user.first_name }} {{ record.patient.user.last_name }}</td>
+                                            <td>{{ record.diagnosis[:50] }}{% if record.diagnosis|length > 50 %}...{% endif %}</td>
+                                            <td>
+                                                <a href="{{ url_for('doctor.view_medical_record', id=record.id) }}" class="btn btn-sm btn-outline-primary">View</a>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="text-center text-muted">No recent medical records.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Pending Lab Requests -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h3 class="mb-0">Pending Lab Requests</h3>
+                    <a href="{{ url_for('doctor.lab_requests') }}" class="btn btn-primary btn-sm">View All</a>
+                </div>
+                <div class="card-body">
+                    {% if pending_lab_requests_list %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Request Date</th>
+                                        <th>Patient</th>
+                                        <th>Test</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for request in pending_lab_requests_list[:5] %}
+                                        <tr>
+                                            <td>{{ request.requested_at.strftime('%Y-%m-%d') }}</td>
+                                            <td>{{ request.patient.user.first_name }} {{ request.patient.user.last_name }}</td>
+                                            <td>{{ request.lab_test.name }}</td>
+                                            <td>
+                                                <span class="badge bg-{{ 'warning' if request.status == 'pending' else 'info' if request.status == 'processing' else 'success' if request.status == 'completed' else 'secondary' }}">
+                                                    {{ request.status|title }}
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <a href="{{ url_for('doctor.view_lab_request', id=request.id) }}" class="btn btn-sm btn-outline-primary">View</a>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="text-center text-muted">No pending lab requests.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
