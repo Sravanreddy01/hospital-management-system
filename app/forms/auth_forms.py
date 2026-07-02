@@ -6,7 +6,8 @@ WTForms for login, registration, and password reset.
 
 from flask_wtf import FlaskForm
 from wtforms import StringField, PasswordField, BooleanField, SubmitField
-from wtforms.validators import DataRequired, Email, EqualTo, Length
+from wtforms.validators import DataRequired, Email, EqualTo, Length, ValidationError
+from app.models import User
 from app.utils.validators import StrongPassword
 
 
@@ -59,6 +60,11 @@ class RegistrationForm(FlaskForm):
         render_kw={'placeholder': 'Confirm your password'}
     )
     submit = SubmitField('Create Account')
+
+    def validate_email(self, email):
+        """Keep self-registration emails unique."""
+        if User.query.filter_by(email=email.data.lower()).first():
+            raise ValidationError('Please use a different email address.')
 
 
 class ForgotPasswordForm(FlaskForm):

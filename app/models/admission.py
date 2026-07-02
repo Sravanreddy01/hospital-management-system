@@ -40,7 +40,6 @@ class Admission(db.Model):
     room = db.relationship('Room', back_populates='admissions')
     bed = db.relationship('Bed', back_populates='admissions')
     medical_record = db.relationship('MedicalRecord', backref='admissions')
-    bills = db.relationship('Bill', backref='admission', cascade='all, delete-orphan')
     
     def __init__(self, admission_number, patient_id, doctor_id, room_id=None, bed_id=None,
                  medical_record_id=None, reason=None, diagnosis=None, status='admitted'):

@@ -25,7 +25,7 @@ def dashboard():
 @patient_required
 def profile():
     """Patient profile page."""
-    return render_template('patient/profile.html', title='My Profile')
+    return render_template('patient/generic.html', title='My Profile', description='Patient profile module.')
 
 
 @patient_bp.route('/appointments')
@@ -34,6 +34,14 @@ def profile():
 def appointments():
     """Patient appointments list."""
     return render_template('patient/appointments.html', title='My Appointments')
+
+
+@patient_bp.route('/book-appointment')
+@login_required
+@patient_required
+def book_appointment():
+    """Patient appointment booking shortcut."""
+    return render_template('patient/appointments.html', title='Book Appointment')
 
 
 @patient_bp.route('/medical-records')
@@ -57,7 +65,7 @@ def prescriptions():
 @patient_required
 def lab_reports():
     """Patient lab reports page."""
-    return render_template('patient/lab_reports.html', title='My Lab Reports')
+    return render_template('patient/generic.html', title='My Lab Reports', description='Patient lab reports module.')
 
 
 @patient_bp.route('/billing')
@@ -65,7 +73,7 @@ def lab_reports():
 @patient_required
 def billing():
     """Patient billing and payment history."""
-    return render_template('patient/billing.html', title='My Bills')
+    return render_template('patient/generic.html', title='My Bills', description='Patient billing module.')
 
 
 @patient_bp.route('/feedback')
@@ -73,4 +81,4 @@ def billing():
 @patient_required
 def feedback():
     """Patient feedback submission page."""
-    return render_template('patient/feedback.html', title='Feedback')
+    return render_template('patient/generic.html', title='Feedback', description='Patient feedback module.')

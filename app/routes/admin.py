@@ -8,6 +8,7 @@ inventory, rooms, reports, settings, and activity logs.
 
 from flask import Blueprint, render_template
 from flask_login import login_required
+from app.models import ActivityLog, Appointment, Department, Doctor, Patient, Role, User
 from app.utils.decorators import admin_required
 
 admin_bp = Blueprint('admin', __name__)
@@ -18,23 +19,77 @@ admin_bp = Blueprint('admin', __name__)
 @admin_required
 def dashboard():
     """Admin dashboard with analytics overview."""
-    return render_template('admin/dashboard.html', title='Admin Dashboard')
+    roles = {role.name: role.id for role in Role.query.all()}
+    departments = Department.query.all()
+    appointment_counts = [
+        Appointment.query.filter_by(department_id=department.id).count()
+        for department in departments
+    ]
+
+    return render_template(
+        'admin/dashboard.html',
+        title='Admin Dashboard',
+        total_users=User.query.count(),
+        total_patients=Patient.query.count(),
+        total_doctors=Doctor.query.count(),
+        total_appointments=Appointment.query.count(),
+        patient_count=User.query.filter_by(role_id=roles.get('patient')).count() if roles.get('patient') else 0,
+        doctor_count=User.query.filter_by(role_id=roles.get('doctor')).count() if roles.get('doctor') else 0,
+        admin_count=User.query.filter_by(role_id=roles.get('admin')).count() if roles.get('admin') else 0,
+        staff_count=User.query.filter_by(role_id=roles.get('staff')).count() if roles.get('staff') else 0,
+        departments=departments,
+        appointment_counts=appointment_counts,
+        recent_activity=ActivityLog.query.order_by(ActivityLog.timestamp.desc()).limit(10).all(),
+    )
+
+
+@admin_bp.route('/users')
+@login_required
+@admin_required
+def users():
+    """Manage all users."""
+    return render_template('admin/users.html', title='Manage Users', users=User.query.all())
 
 
 @admin_bp.route('/doctors')
 @login_required
 @admin_required
+def doctors():
+    """Admin doctors shortcut."""
+    return manage_doctors()
+
+
+@admin_bp.route('/manage-doctors')
+@login_required
+@admin_required
 def manage_doctors():
     """Manage all doctors."""
-    return render_template('admin/manage_doctors.html', title='Manage Doctors')
+    return render_template('admin/generic.html', title='Manage Doctors', description='Doctor management module.')
 
 
 @admin_bp.route('/patients')
 @login_required
 @admin_required
+def patients():
+    """Admin patients shortcut."""
+    return manage_patients()
+
+
+@admin_bp.route('/manage-patients')
+@login_required
+@admin_required
 def manage_patients():
     """Manage all patients."""
-    return render_template('admin/manage_patients.html', title='Manage Patients')
+    return render_template('admin/generic.html', title='Manage Patients', description='Patient management module.')
+
+
+@admin_bp.route('/users/<int:id>')
+@login_required
+@admin_required
+def view_user(id):
+    """View a user from the admin list."""
+    user = User.query.get_or_404(id)
+    return render_template('admin/users.html', title='User Details', users=[user])
 
 
 @admin_bp.route('/staff')
@@ -42,7 +97,7 @@ def manage_patients():
 @admin_required
 def manage_staff():
     """Manage all hospital staff."""
-    return render_template('admin/manage_staff.html', title='Manage Staff')
+    return render_template('admin/generic.html', title='Manage Staff', description='Staff management module.')
 
 
 @admin_bp.route('/departments')
@@ -50,7 +105,7 @@ def manage_staff():
 @admin_required
 def departments():
     """Manage hospital departments."""
-    return render_template('admin/departments.html', title='Departments')
+    return render_template('admin/generic.html', title='Departments', description='Department management module.')
 
 
 @admin_bp.route('/appointments')
@@ -58,7 +113,7 @@ def departments():
 @admin_required
 def appointments():
     """Admin view of all appointments."""
-    return render_template('admin/appointments.html', title='All Appointments')
+    return render_template('admin/generic.html', title='All Appointments', description='Appointment oversight module.')
 
 
 @admin_bp.route('/billing')
@@ -66,7 +121,7 @@ def appointments():
 @admin_required
 def billing():
     """Admin billing & revenue overview."""
-    return render_template('admin/billing.html', title='Billing & Revenue')
+    return render_template('admin/generic.html', title='Billing & Revenue', description='Billing and revenue module.')
 
 
 @admin_bp.route('/laboratory')
@@ -74,7 +129,15 @@ def billing():
 @admin_required
 def laboratory():
     """Admin laboratory management."""
-    return render_template('admin/laboratory.html', title='Laboratory')
+    return render_template('admin/generic.html', title='Laboratory', description='Laboratory management module.')
+
+
+@admin_bp.route('/lab-tests')
+@login_required
+@admin_required
+def lab_tests():
+    """Admin lab tests shortcut."""
+    return render_template('admin/generic.html', title='Lab Tests', description='Lab test management module.')
 
 
 @admin_bp.route('/pharmacy')
@@ -82,7 +145,15 @@ def laboratory():
 @admin_required
 def pharmacy():
     """Admin pharmacy management."""
-    return render_template('admin/pharmacy.html', title='Pharmacy')
+    return render_template('admin/generic.html', title='Pharmacy', description='Pharmacy management module.')
+
+
+@admin_bp.route('/medicines')
+@login_required
+@admin_required
+def medicines():
+    """Admin medicine inventory shortcut."""
+    return render_template('admin/generic.html', title='Medicines', description='Medicine inventory module.')
 
 
 @admin_bp.route('/inventory')
@@ -90,7 +161,7 @@ def pharmacy():
 @admin_required
 def inventory():
     """Admin inventory management."""
-    return render_template('admin/inventory.html', title='Inventory')
+    return render_template('admin/generic.html', title='Inventory', description='Inventory management module.')
 
 
 @admin_bp.route('/rooms')
@@ -98,7 +169,7 @@ def inventory():
 @admin_required
 def rooms():
     """Admin rooms and bed allocation."""
-    return render_template('admin/rooms.html', title='Rooms & Beds')
+    return render_template('admin/generic.html', title='Rooms & Beds', description='Room and bed allocation module.')
 
 
 @admin_bp.route('/reports')
@@ -106,7 +177,15 @@ def rooms():
 @admin_required
 def reports():
     """Admin system reports and analytics."""
-    return render_template('admin/reports.html', title='Reports')
+    return render_template('admin/generic.html', title='Reports', description='Reports and analytics module.')
+
+
+@admin_bp.route('/analytics')
+@login_required
+@admin_required
+def analytics():
+    """Admin analytics shortcut."""
+    return reports()
 
 
 @admin_bp.route('/settings')
@@ -114,7 +193,7 @@ def reports():
 @admin_required
 def settings():
     """Admin system settings."""
-    return render_template('admin/settings.html', title='Settings')
+    return render_template('admin/generic.html', title='Settings', description='System settings module.')
 
 
 @admin_bp.route('/activity-logs')
@@ -122,4 +201,4 @@ def settings():
 @admin_required
 def activity_logs():
     """Admin activity audit logs."""
-    return render_template('admin/activity_logs.html', title='Activity Logs')
+    return render_template('admin/generic.html', title='Activity Logs', description='Activity audit logs module.')

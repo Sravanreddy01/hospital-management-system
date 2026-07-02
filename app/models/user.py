@@ -47,16 +47,25 @@ class User(UserMixin, db.Model):
     role = db.relationship('Role', back_populates='users')
     notifications = db.relationship('Notification', back_populates='user', cascade='all, delete-orphan')
     activity_logs = db.relationship('ActivityLog', back_populates='user', cascade='all, delete-orphan')
-    feedbacks = db.relationship('Feedback', back_populates='user', cascade='all, delete-orphan')
     
-    def __init__(self, username, email, password, first_name, last_name, role_id, phone=None, 
-                 profile_picture=None, date_of_birth=None, gender=None, address=None):
+    def __init__(self, username, email, password=None, first_name=None, last_name=None, role_id=None, role=None,
+                 phone=None, profile_picture=None, date_of_birth=None, gender=None, address=None):
         self.username = username
-        self.email = email
-        self.set_password(password)
-        self.first_name = first_name
-        self.last_name = last_name
-        self.role_id = role_id
+        self.email = email.lower()
+        self.set_password(password or 'ChangeMe123!')
+        self.first_name = first_name or username
+        self.last_name = last_name or 'User'
+        if role_id is not None:
+            self.role_id = role_id
+        elif role is not None:
+            from app.models import Role
+            role_obj = next(
+                (item for item in db.session.new if isinstance(item, Role) and item.name == role),
+                None,
+            )
+            if role_obj is None:
+                role_obj = Role(name=role)
+            self.role = role_obj
         self.phone = phone
         self.profile_picture = profile_picture
         self.date_of_birth = date_of_birth

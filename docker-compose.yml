@@ -196,6 +196,24 @@ services:
       timeout: 10s
       retries: 3
 
+  # Jenkins CI/CD server for local DevOps workflow demos
+  jenkins:
+    image: jenkins/jenkins:lts-jdk17
+    container_name: hospital_jenkins
+    restart: unless-stopped
+    user: root
+    ports:
+      - "8080:8080"
+      - "50000:50000"
+    environment:
+      JAVA_OPTS: "-Djenkins.install.runSetupWizard=false"
+    volumes:
+      - jenkins_data:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+      - .:/workspace/hospital-management-system
+    networks:
+      - hospital_network
+
 networks:
   hospital_network:
     driver: bridge
@@ -205,3 +223,4 @@ volumes:
   redis_data:
   prometheus_data:
   grafana_data:
+  jenkins_data:

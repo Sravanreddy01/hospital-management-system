@@ -39,7 +39,6 @@ class LabRequest(db.Model):
     doctor = db.relationship('Doctor', back_populates='lab_requests')
     lab_test = db.relationship('LabTest', back_populates='lab_requests')
     medical_record = db.relationship('MedicalRecord', backref='lab_requests')
-    lab_reports = db.relationship('LabReport', backref='lab_request', cascade='all, delete-orphan')
     
     def __init__(self, request_number, patient_id, doctor_id, lab_test_id, medical_record_id=None,
                  notes=None, status='requested'):

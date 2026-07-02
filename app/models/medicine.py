@@ -42,9 +42,6 @@ class Medicine(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
     
-    # Relationships
-    prescriptions = db.relationship('Prescription', backref='medicine', cascade='all, delete-orphan')
-    
     def __init__(self, name, sku, unit_price, generic_name=None, manufacturer=None, description=None,
                  dosage_form=None, strength=None, batch_number=None, quantity_in_stock=0,
                  reorder_level=10, expiry_date=None, supplier=None, supplier_contact=None):

@@ -28,7 +28,12 @@ class Department(db.Model):
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
     
     # Relationships
-    doctors = db.relationship('Doctor', back_populates='department', cascade='all, delete-orphan')
+    doctors = db.relationship(
+        'Doctor',
+        back_populates='department',
+        cascade='all, delete-orphan',
+        foreign_keys='Doctor.department_id',
+    )
     head_doctor = db.relationship('Doctor', foreign_keys=[head_doctor_id], backref='headed_department')
     appointments = db.relationship('Appointment', back_populates='department', cascade='all, delete-orphan')
     

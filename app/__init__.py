@@ -8,7 +8,9 @@ import logging
 from logging.handlers import RotatingFileHandler
 import os
 from flask import Flask
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from prometheus_flask_exporter import PrometheusMetrics
+from werkzeug.middleware.proxy_fix import ProxyFix
 from app.config import config_by_name
 from app.extensions import db, login_manager, migrate, mail, csrf
 from app.middlewares.error_middleware import register_error_handlers
@@ -26,6 +28,7 @@ def create_app(config_name='development'):
     """
     
     app = Flask(__name__)
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
     
     # Load configuration
     app.config.from_object(config_by_name[config_name])
@@ -37,6 +40,18 @@ def create_app(config_name='development'):
     mail.init_app(app)
     csrf.init_app(app)
     PrometheusMetrics(app)
+
+    @app.route('/metrics')
+    def metrics():
+        return generate_latest(), 200, {'Content-Type': CONTENT_TYPE_LATEST}
+
+    @app.route('/api/v1/health')
+    def api_health():
+        return {'status': 'healthy', 'service': app.config.get('APP_NAME', 'Hospital Management System')}
+
+    @app.route('/api/v1/patient/profile')
+    def api_patient_profile():
+        return {'message': 'Authentication required'}, 401
     
     # Configure login manager
     login_manager.login_view = 'auth.login'
@@ -59,6 +74,7 @@ def create_app(config_name='development'):
     
     # Setup logging
     setup_logging(app)
+    setup_security_headers(app)
     
     # Create tables
     with app.app_context():
@@ -140,3 +156,23 @@ def setup_logging(app):
         app.logger.addHandler(file_handler)
         app.logger.setLevel(logging.INFO)
         app.logger.info('Hospital Management System startup')
+
+
+def setup_security_headers(app):
+    """Add baseline browser security headers for local and AWS deployments."""
+
+    @app.after_request
+    def add_security_headers(response):
+        response.headers.setdefault('X-Content-Type-Options', 'nosniff')
+        response.headers.setdefault('X-Frame-Options', 'SAMEORIGIN')
+        response.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
+        response.headers.setdefault(
+            'Permissions-Policy',
+            'camera=(), microphone=(), geolocation=()'
+        )
+        if not app.debug:
+            response.headers.setdefault(
+                'Strict-Transport-Security',
+                'max-age=31536000; includeSubDomains; preload'
+            )
+        return response

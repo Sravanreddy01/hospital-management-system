@@ -16,7 +16,7 @@ class Doctor(db.Model):
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     
     # Foreign key to users table
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), unique=True, nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), unique=True, nullable=True)
     
     # Doctor-specific information
     employee_id = db.Column(db.String(50), unique=True, nullable=False, index=True)
@@ -39,21 +39,22 @@ class Doctor(db.Model):
     
     # Relationships
     user = db.relationship('User', backref=db.backref('doctor', uselist=False, cascade='all, delete-orphan'))
-    department = db.relationship('Department', back_populates='doctors')
+    department = db.relationship('Department', back_populates='doctors', foreign_keys=[department_id])
     appointments = db.relationship('Appointment', back_populates='doctor', cascade='all, delete-orphan')
     medical_records = db.relationship('MedicalRecord', back_populates='doctor', cascade='all, delete-orphan')
     prescriptions = db.relationship('Prescription', back_populates='doctor', cascade='all, delete-orphan')
     lab_requests = db.relationship('LabRequest', back_populates='doctor', cascade='all, delete-orphan')
     
-    def __init__(self, user_id, employee_id, specialization, license_number, department_id=None,
-                 education=None, experience_years=None, biography=None, consultation_fee=None):
+    def __init__(self, user_id, employee_id=None, specialization=None, license_number=None, department_id=None,
+                 education=None, experience_years=None, biography=None, consultation_fee=None,
+                 first_name=None, last_name=None, experience=None):
         self.user_id = user_id
-        self.employee_id = employee_id
-        self.specialization = specialization
-        self.license_number = license_number
+        self.employee_id = employee_id or f'DOC-{user_id or "NEW"}'
+        self.specialization = specialization or 'General'
+        self.license_number = license_number or f'LIC-{user_id or "NEW"}'
         self.department_id = department_id
         self.education = education
-        self.experience_years = experience_years
+        self.experience_years = experience_years if experience_years is not None else experience
         self.biography = biography
         self.consultation_fee = consultation_fee
     

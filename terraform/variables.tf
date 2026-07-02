@@ -119,3 +119,21 @@ variable "domain_name" {
   type        = string
   default     = "hospital.example.com"
 }
+
+variable "enable_jenkins_server" {
+  description = "Create an AWS EC2 Jenkins server for CI/CD demonstrations"
+  type        = bool
+  default     = true
+}
+
+variable "jenkins_instance_type" {
+  description = "EC2 instance type for Jenkins"
+  type        = string
+  default     = "t3.micro"
+}
+
+variable "jenkins_admin_cidr" {
+  description = "CIDR allowed to access Jenkins UI over port 8080"
+  type        = string
+  default     = "0.0.0.0/0"
+}

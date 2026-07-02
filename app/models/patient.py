@@ -16,7 +16,7 @@ class Patient(db.Model):
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     
     # Foreign key to users table
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), unique=True, nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), unique=True, nullable=True)
     
     # Patient-specific information
     medical_record_number = db.Column(db.String(50), unique=True, nullable=False, index=True)
@@ -43,12 +43,13 @@ class Patient(db.Model):
     bills = db.relationship('Bill', back_populates='patient', cascade='all, delete-orphan')
     payments = db.relationship('Payment', back_populates='patient', cascade='all, delete-orphan')
     
-    def __init__(self, user_id, medical_record_number, blood_type=None, emergency_contact_name=None,
+    def __init__(self, user_id, medical_record_number=None, blood_type=None, emergency_contact_name=None,
                  emergency_contact_phone=None, emergency_contact_relation=None, insurance_provider=None,
-                 insurance_policy_number=None, allergies=None, chronic_conditions=None, current_medications=None):
+                 insurance_policy_number=None, allergies=None, chronic_conditions=None, current_medications=None,
+                 first_name=None, last_name=None, date_of_birth=None, gender=None, phone=None, blood_group=None):
         self.user_id = user_id
-        self.medical_record_number = medical_record_number
-        self.blood_type = blood_type
+        self.medical_record_number = medical_record_number or f'MRN-{user_id or "NEW"}'
+        self.blood_type = blood_type or blood_group
         self.emergency_contact_name = emergency_contact_name
         self.emergency_contact_phone = emergency_contact_phone
         self.emergency_contact_relation = emergency_contact_relation

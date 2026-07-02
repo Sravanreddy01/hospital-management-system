@@ -217,6 +217,8 @@ resource "aws_rds_cluster" "hospital_db" {
   skip_final_snapshot    = false
   backup_retention_period = 7
   preferred_backup_window = "03:00-04:00"
+  storage_encrypted       = true
+  kms_key_id              = aws_kms_key.hospital_key.arn
 
   tags = {
     Name        = "${var.project_name}-rds-cluster"
@@ -388,6 +390,7 @@ resource "aws_ecs_service" "hospital_service" {
 resource "aws_cloudwatch_log_group" "hospital_logs" {
   name              = "/ecs/${var.project_name}"
   retention_in_days = 30
+  kms_key_id        = aws_kms_key.hospital_key.arn
 
   tags = {
     Name        = "${var.project_name}-logs"
@@ -435,9 +438,140 @@ resource "aws_iam_role" "ecs_task_role" {
   })
 }
 
+# Jenkins on AWS for CI/CD demonstrations
+data "aws_ami" "amazon_linux_2023" {
+  count       = var.enable_jenkins_server ? 1 : 0
+  most_recent = true
+  owners      = ["amazon"]
+
+  filter {
+    name   = "name"
+    values = ["al2023-ami-*-x86_64"]
+  }
+}
+
+resource "aws_security_group" "jenkins_sg" {
+  count       = var.enable_jenkins_server ? 1 : 0
+  name        = "${var.project_name}-jenkins-sg"
+  description = "Security group for Jenkins CI server"
+  vpc_id      = aws_vpc.hospital_vpc.id
+
+  ingress {
+    from_port   = 8080
+    to_port     = 8080
+    protocol    = "tcp"
+    cidr_blocks = [var.jenkins_admin_cidr]
+  }
+
+  ingress {
+    from_port   = 22
+    to_port     = 22
+    protocol    = "tcp"
+    cidr_blocks = [var.jenkins_admin_cidr]
+  }
+
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = {
+    Name        = "${var.project_name}-jenkins-sg"
+    Environment = var.environment
+  }
+}
+
+resource "aws_iam_role" "jenkins_role" {
+  count = var.enable_jenkins_server ? 1 : 0
+  name  = "${var.project_name}-jenkins-role"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Action = "sts:AssumeRole"
+      Effect = "Allow"
+      Principal = {
+        Service = "ec2.amazonaws.com"
+      }
+    }]
+  })
+}
+
+resource "aws_iam_role_policy" "jenkins_deploy_policy" {
+  count = var.enable_jenkins_server ? 1 : 0
+  name  = "${var.project_name}-jenkins-deploy-policy"
+  role  = aws_iam_role.jenkins_role[0].id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "ecr:*",
+          "ecs:Describe*",
+          "ecs:List*",
+          "ecs:RegisterTaskDefinition",
+          "ecs:UpdateService",
+          "ecs:RunTask",
+          "ecs:TagResource",
+          "iam:PassRole",
+          "s3:ListBucket",
+          "s3:GetObject",
+          "s3:PutObject",
+          "s3:DeleteObject",
+          "cloudfront:CreateInvalidation",
+          "cloudfront:GetInvalidation",
+          "cloudfront:ListDistributions",
+          "sts:GetCallerIdentity"
+        ]
+        Resource = "*"
+      }
+    ]
+  })
+}
+
+resource "aws_iam_instance_profile" "jenkins_profile" {
+  count = var.enable_jenkins_server ? 1 : 0
+  name  = "${var.project_name}-jenkins-profile"
+  role  = aws_iam_role.jenkins_role[0].name
+}
+
+resource "aws_instance" "jenkins" {
+  count                       = var.enable_jenkins_server ? 1 : 0
+  ami                         = data.aws_ami.amazon_linux_2023[0].id
+  instance_type               = var.jenkins_instance_type
+  subnet_id                   = aws_subnet.public_subnets[0].id
+  vpc_security_group_ids      = [aws_security_group.jenkins_sg[0].id]
+  iam_instance_profile        = aws_iam_instance_profile.jenkins_profile[0].name
+  associate_public_ip_address = true
+
+  user_data = <<-EOF
+    #!/bin/bash
+    dnf update -y
+    dnf install -y docker git java-17-amazon-corretto
+    systemctl enable --now docker
+    usermod -aG docker ec2-user
+    curl -fsSL https://pkg.jenkins.io/redhat-stable/jenkins.io-2023.key -o /tmp/jenkins.key
+    rpm --import /tmp/jenkins.key
+    curl -fsSL https://pkg.jenkins.io/redhat-stable/jenkins.repo -o /etc/yum.repos.d/jenkins.repo
+    dnf install -y jenkins
+    usermod -aG docker jenkins
+    systemctl enable --now jenkins
+  EOF
+
+  tags = {
+    Name        = "${var.project_name}-jenkins"
+    Environment = var.environment
+  }
+}
+
 # Secrets Manager
 resource "aws_secretsmanager_secret" "secret_key" {
-  name = "${var.project_name}/secret-key"
+  name       = "${var.project_name}/secret-key"
+  kms_key_id = aws_kms_key.hospital_key.arn
 }
 
 resource "aws_secretsmanager_secret_version" "secret_key" {
@@ -481,6 +615,17 @@ resource "aws_s3_bucket" "static_assets" {
   }
 }
 
+resource "aws_s3_bucket_server_side_encryption_configuration" "static_assets_encryption" {
+  bucket = aws_s3_bucket.static_assets.id
+
+  rule {
+    apply_server_side_encryption_by_default {
+      kms_master_key_id = aws_kms_key.hospital_key.arn
+      sse_algorithm     = "aws:kms"
+    }
+  }
+}
+
 resource "aws_s3_bucket_versioning" "static_assets_versioning" {
   bucket = aws_s3_bucket.static_assets.id
   versioning_configuration {
@@ -495,6 +640,195 @@ resource "aws_s3_bucket_public_access_block" "static_assets_block" {
   block_public_policy     = true
   ignore_public_acls      = true
   restrict_public_buckets = true
+}
+
+# Central KMS key for application data encryption
+resource "aws_kms_key" "hospital_key" {
+  description             = "KMS key for ${var.project_name} application data"
+  deletion_window_in_days = 7
+  enable_key_rotation     = true
+
+  tags = {
+    Name        = "${var.project_name}-kms"
+    Environment = var.environment
+  }
+}
+
+resource "aws_kms_alias" "hospital_key_alias" {
+  name          = "alias/${var.project_name}-${var.environment}"
+  target_key_id = aws_kms_key.hospital_key.key_id
+}
+
+# Security audit bucket for CloudTrail and AWS Config
+resource "aws_s3_bucket" "security_logs" {
+  bucket        = "${var.project_name}-security-logs-${var.environment}"
+  force_destroy = false
+
+  tags = {
+    Name        = "${var.project_name}-security-logs"
+    Environment = var.environment
+  }
+}
+
+resource "aws_s3_bucket_versioning" "security_logs_versioning" {
+  bucket = aws_s3_bucket.security_logs.id
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+resource "aws_s3_bucket_public_access_block" "security_logs_block" {
+  bucket = aws_s3_bucket.security_logs.id
+
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "security_logs_encryption" {
+  bucket = aws_s3_bucket.security_logs.id
+
+  rule {
+    apply_server_side_encryption_by_default {
+      kms_master_key_id = aws_kms_key.hospital_key.arn
+      sse_algorithm     = "aws:kms"
+    }
+  }
+}
+
+resource "aws_s3_bucket_policy" "security_logs_policy" {
+  bucket = aws_s3_bucket.security_logs.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "AWSCloudTrailAclCheck"
+        Effect = "Allow"
+        Principal = {
+          Service = "cloudtrail.amazonaws.com"
+        }
+        Action   = "s3:GetBucketAcl"
+        Resource = aws_s3_bucket.security_logs.arn
+      },
+      {
+        Sid    = "AWSCloudTrailWrite"
+        Effect = "Allow"
+        Principal = {
+          Service = "cloudtrail.amazonaws.com"
+        }
+        Action   = "s3:PutObject"
+        Resource = "${aws_s3_bucket.security_logs.arn}/cloudtrail/AWSLogs/*"
+        Condition = {
+          StringEquals = {
+            "s3:x-amz-acl" = "bucket-owner-full-control"
+          }
+        }
+      },
+      {
+        Sid    = "AWSConfigAclCheck"
+        Effect = "Allow"
+        Principal = {
+          Service = "config.amazonaws.com"
+        }
+        Action   = "s3:GetBucketAcl"
+        Resource = aws_s3_bucket.security_logs.arn
+      },
+      {
+        Sid    = "AWSConfigWrite"
+        Effect = "Allow"
+        Principal = {
+          Service = "config.amazonaws.com"
+        }
+        Action   = "s3:PutObject"
+        Resource = "${aws_s3_bucket.security_logs.arn}/config/AWSLogs/*"
+        Condition = {
+          StringEquals = {
+            "s3:x-amz-acl" = "bucket-owner-full-control"
+          }
+        }
+      }
+    ]
+  })
+}
+
+# AWS security and audit services
+resource "aws_cloudtrail" "hospital_trail" {
+  name                          = "${var.project_name}-trail"
+  s3_bucket_name                = aws_s3_bucket.security_logs.id
+  s3_key_prefix                 = "cloudtrail"
+  include_global_service_events = true
+  is_multi_region_trail         = true
+  enable_log_file_validation    = true
+  kms_key_id                    = aws_kms_key.hospital_key.arn
+
+  event_selector {
+    read_write_type           = "All"
+    include_management_events = true
+  }
+
+  depends_on = [aws_s3_bucket_policy.security_logs_policy]
+
+  tags = {
+    Name        = "${var.project_name}-cloudtrail"
+    Environment = var.environment
+  }
+}
+
+resource "aws_guardduty_detector" "hospital_guardduty" {
+  enable = true
+
+  tags = {
+    Name        = "${var.project_name}-guardduty"
+    Environment = var.environment
+  }
+}
+
+resource "aws_securityhub_account" "hospital_securityhub" {}
+
+resource "aws_iam_role" "config_role" {
+  name = "${var.project_name}-config-role"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Action = "sts:AssumeRole"
+      Effect = "Allow"
+      Principal = {
+        Service = "config.amazonaws.com"
+      }
+    }]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "config_role_policy" {
+  role       = aws_iam_role.config_role.name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AWS_ConfigRole"
+}
+
+resource "aws_config_configuration_recorder" "hospital_config" {
+  name     = "${var.project_name}-config"
+  role_arn = aws_iam_role.config_role.arn
+
+  recording_group {
+    all_supported                 = true
+    include_global_resource_types = true
+  }
+}
+
+resource "aws_config_delivery_channel" "hospital_config" {
+  name           = "${var.project_name}-config-channel"
+  s3_bucket_name = aws_s3_bucket.security_logs.id
+  s3_key_prefix  = "config"
+
+  depends_on = [aws_s3_bucket_policy.security_logs_policy]
+}
+
+resource "aws_config_configuration_recorder_status" "hospital_config" {
+  name       = aws_config_configuration_recorder.hospital_config.name
+  is_enabled = true
+  depends_on = [aws_config_delivery_channel.hospital_config]
 }
 
 resource "aws_cloudfront_origin_access_control" "static_assets_oac" {

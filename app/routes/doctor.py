@@ -66,3 +66,19 @@ def schedule():
 def messages():
     """Doctor's internal messaging page."""
     return render_template('doctor/messages.html', title='Messages')
+
+
+@doctor_bp.route('/medical-records')
+@login_required
+@doctor_required
+def medical_records():
+    """Doctor medical records shortcut."""
+    return render_template('doctor/generic.html', title='Medical Records', description='Doctor medical records module.')
+
+
+@doctor_bp.route('/lab-requests')
+@login_required
+@doctor_required
+def lab_requests():
+    """Doctor lab requests shortcut."""
+    return render_template('doctor/generic.html', title='Lab Requests', description='Doctor lab requests module.')

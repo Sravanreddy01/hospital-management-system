@@ -89,3 +89,33 @@ output "waf_web_acl_arn" {
   description = "WAF Web ACL ARN"
   value       = aws_wafv2_web_acl.hospital_waf.arn
 }
+
+output "jenkins_url" {
+  description = "Jenkins URL when the AWS Jenkins server is enabled"
+  value       = var.enable_jenkins_server ? "http://${aws_instance.jenkins[0].public_dns}:8080" : null
+}
+
+output "kms_key_arn" {
+  description = "KMS key ARN used for application encryption"
+  value       = aws_kms_key.hospital_key.arn
+}
+
+output "cloudtrail_name" {
+  description = "CloudTrail trail name"
+  value       = aws_cloudtrail.hospital_trail.name
+}
+
+output "security_logs_bucket_name" {
+  description = "S3 bucket for CloudTrail and AWS Config security logs"
+  value       = aws_s3_bucket.security_logs.id
+}
+
+output "guardduty_detector_id" {
+  description = "GuardDuty detector ID"
+  value       = aws_guardduty_detector.hospital_guardduty.id
+}
+
+output "aws_config_recorder_name" {
+  description = "AWS Config recorder name"
+  value       = aws_config_configuration_recorder.hospital_config.name
+}

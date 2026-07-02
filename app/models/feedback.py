@@ -35,7 +35,6 @@ class Feedback(db.Model):
     # Relationships
     patient = db.relationship('Patient', backref='feedbacks')
     doctor = db.relationship('Doctor', backref='feedbacks')
-    user = db.relationship('User', back_populates='feedbacks')
     
     def __init__(self, subject, message, patient_id, doctor_id=None, rating=None, 
                  category=None, status='submitted'):
