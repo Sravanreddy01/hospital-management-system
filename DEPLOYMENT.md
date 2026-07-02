@@ -1,0 +1,531 @@
+# Hospital Management System - Complete Deployment Guide
+
+## Table of Contents
+1. [Prerequisites](#prerequisites)
+2. [Local Development Setup](#local-development-setup)
+3. [AWS Infrastructure Setup](#aws-infrastructure-setup)
+4. [Docker Deployment](#docker-deployment)
+5. [CI/CD Pipeline](#cicd-pipeline)
+6. [Monitoring & Logging](#monitoring--logging)
+7. [Troubleshooting](#troubleshooting)
+
+---
+
+## Prerequisites
+
+### Required Software
+- **Python**: 3.9+
+- **Docker**: 20.10+
+- **Docker Compose**: 2.0+
+- **AWS CLI**: 2.0+
+- **Terraform**: 1.0+
+- **Git**: 2.0+
+- **Node.js**: 16+ (for frontend if needed)
+
+### AWS Services Required
+- AWS Account with appropriate permissions
+- ECR (Elastic Container Registry)
+- ECS (Elastic Container Service)
+- RDS (Relational Database Service)
+- ALB (Application Load Balancer)
+- CloudWatch
+- Route 53 (optional, for custom domain)
+
+### Required AWS IAM Permissions
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "ecr:*",
+        "ecs:*",
+        "rds:*",
+        "elasticloadbalancing:*",
+        "cloudwatch:*",
+        "logs:*",
+        "iam:*",
+        "vpc:*",
+        "subnet:*",
+        "security-group:*"
+      ],
+      "Resource": "*"
+    }
+  ]
+}
+```
+
+---
+
+## Local Development Setup
+
+### 1. Clone the Repository
+```bash
+git clone <your-repository-url>
+cd hospital-management-system
+```
+
+### 2. Set Up Python Environment
+```bash
+# Create virtual environment
+python -m venv venv
+
+# Activate virtual environment
+# Windows:
+venv\Scripts\activate
+# Linux/Mac:
+source venv/bin/activate
+
+# Install dependencies
+pip install -r requirements.txt
+```
+
+### 3. Configure Environment Variables
+```bash
+# Copy example environment file
+cp .env.example .env
+
+# Edit .env with your configuration
+# Set database credentials, email settings, etc.
+```
+
+### 4. Initialize Database
+```bash
+# Create database tables
+python run.py
+
+# Or use Flask CLI
+flask db upgrade
+```
+
+### 5. Run the Application
+```bash
+# Development mode
+python run.py
+
+# Or using Flask
+flask run --host=0.0.0.0 --port=5000
+```
+
+### 6. Access the Application
+- **URL**: http://localhost:5000
+- **Health Check**: http://localhost:5000/health
+- **Default Admin**: Create first user via registration
+
+---
+
+## AWS Infrastructure Setup
+
+### 1. Configure AWS CLI
+```bash
+# Verify AWS CLI is configured
+aws configure list
+
+# Should show:
+# access_key: ****************
+# secret_key: ****************
+# region: ap-south-1
+```
+
+### 2. Set Up Terraform
+```bash
+# Navigate to terraform directory
+cd terraform
+
+# Copy example variables
+cp terraform.tfvars.example terraform.tfvars
+
+# Edit terraform.tfvars with your values
+# Important: Update db_password, secret_key, acm_certificate_arn
+```
+
+### 3. Initialize Terraform
+```bash
+terraform init
+```
+
+### 4. Plan Infrastructure
+```bash
+terraform plan -out=tfplan
+```
+
+### 5. Deploy Infrastructure
+```bash
+terraform apply tfplan
+```
+
+### 6. Get Outputs
+```bash
+terraform output
+```
+
+Save the outputs for later use:
+- `alb_dns_name`: Load balancer URL
+- `ecr_repository_url`: Docker registry URL
+- `rds_cluster_endpoint`: Database endpoint
+
+---
+
+## Docker Deployment
+
+### 1. Build Docker Image
+```bash
+# Build image locally
+docker build -t hospital-management-system .
+
+# Tag for ECR
+docker tag hospital-management-system:latest <ecr-repo-url>:latest
+```
+
+### 2. Push to ECR
+```bash
+# Login to ECR
+aws ecr get-login-password --region ap-south-1 | docker login --username AWS --password-stdin <ecr-repo-url>
+
+# Push image
+docker push <ecr-repo-url>:latest
+```
+
+### 3. Deploy with Docker Compose
+```bash
+# Start all services
+docker-compose up -d
+
+# Check status
+docker-compose ps
+
+# View logs
+docker-compose logs -f
+
+# Stop services
+docker-compose down
+```
+
+### 4. Docker Compose Services
+- **web**: Flask application
+- **mysql**: MySQL database
+- **redis**: Redis cache
+- **nginx**: Reverse proxy
+- **prometheus**: Monitoring
+- **grafana**: Visualization
+
+---
+
+## CI/CD Pipeline
+
+### GitHub Actions Setup
+
+Create `.github/workflows/deploy.yml`:
+
+```yaml
+name: Deploy to AWS
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.9'
+    
+    - name: Install dependencies
+      run: |
+        pip install -r requirements.txt
+    
+    - name: Run tests
+      run: |
+        pytest tests/ --cov=app --cov-report=xml
+    
+    - name: Build Docker image
+      run: |
+        docker build -t hospital-management-system .
+    
+    - name: Configure AWS credentials
+      uses: aws-actions/configure-aws-credentials@v2
+      with:
+        aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+        aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        aws-region: ap-south-1
+    
+    - name: Login to ECR
+      run: |
+        aws ecr get-login-password --region ap-south-1 | docker login --username AWS --password-stdin ${{ secrets.ECR_REPOSITORY }}
+    
+    - name: Push to ECR
+      run: |
+        docker tag hospital-management-system:latest ${{ secrets.ECR_REPOSITORY }}:latest
+        docker push ${{ secrets.ECR_REPOSITORY }}:latest
+    
+    - name: Deploy to ECS
+      run: |
+        aws ecs update-service --cluster hospital-cluster --service hospital-service --force-new-deployment
+```
+
+### Required GitHub Secrets
+- `AWS_ACCESS_KEY_ID`
+- `AWS_SECRET_ACCESS_KEY`
+- `ECR_REPOSITORY`
+
+---
+
+## Monitoring & Logging
+
+### 1. Prometheus Monitoring
+Access Prometheus at: http://localhost:9090
+
+**Key Metrics**:
+- Request rate
+- Response time
+- Error rate
+- Database connections
+- Memory usage
+
+### 2. Grafana Dashboard
+Access Grafana at: http://localhost:3000
+
+**Default Credentials**:
+- Username: `admin`
+- Password: `admin` (change on first login)
+
+### 3. CloudWatch Logs
+```bash
+# View logs
+aws logs tail /ecs/hospital-management-system --follow
+
+# Filter logs
+aws logs filter-log-events --log-group-name /ecs/hospital-management-system --filter-pattern "ERROR"
+```
+
+### 4. Application Logs
+Logs are stored in `logs/` directory:
+- `app.log`: Application logs
+- `error.log`: Error logs
+- `access.log`: Access logs
+
+---
+
+## Production Deployment
+
+### 1. Security Checklist
+- [ ] Change all default passwords
+- [ ] Enable SSL/TLS certificates
+- [ ] Configure firewall rules
+- [ ] Set up encryption at rest
+- [ ] Enable audit logging
+- [ ] Configure backup strategy
+
+### 2. Performance Optimization
+- [ ] Enable database connection pooling
+- [ ] Configure Redis caching
+- [ ] Enable CDN for static assets
+- [ ] Set up auto-scaling
+- [ ] Configure load balancing
+
+### 3. Backup Strategy
+```bash
+# Database backup
+aws rds create-db-snapshot --db-instance-identifier hospital-db --db-snapshot-identifier hospital-backup-$(date +%Y%m%d)
+
+# ECR backup (images are automatically backed up)
+# Application backup (code is in Git)
+```
+
+### 4. Disaster Recovery
+- Multi-AZ deployment
+- Automated backups
+- Failover procedures
+- Recovery time objective (RTO): 1 hour
+- Recovery point objective (RPO): 15 minutes
+
+---
+
+## Troubleshooting
+
+### Common Issues
+
+#### 1. Database Connection Failed
+```bash
+# Check database status
+aws rds describe-db-clusters --db-cluster-identifier hospital-cluster
+
+# Check security groups
+aws ec2 describe-security-groups --group-ids <security-group-id>
+```
+
+#### 2. Docker Container Not Starting
+```bash
+# Check container logs
+docker-compose logs web
+
+# Check container status
+docker-compose ps
+
+# Restart container
+docker-compose restart web
+```
+
+#### 3. Terraform State Issues
+```bash
+# Refresh state
+terraform refresh
+
+# Fix state drift
+terraform plan -refresh-only
+
+# Rebuild infrastructure
+terraform destroy
+terraform apply
+```
+
+#### 4. ECS Deployment Failed
+```bash
+# Check service status
+aws ecs describe-services --cluster hospital-cluster --services hospital-service
+
+# Check task definition
+aws ecs describe-task-definition --task-definition hospital-task
+
+# Check events
+aws ecs describe-services --cluster hospital-cluster --services hospital-service --query 'services[0].events'
+```
+
+### Health Check Commands
+```bash
+# Application health
+curl http://localhost:5000/health
+
+# Database health
+aws rds describe-db-clusters --db-cluster-identifier hospital-cluster
+
+# ECS health
+aws ecs describe-services --cluster hospital-cluster --services hospital-service
+```
+
+---
+
+## Maintenance
+
+### Regular Tasks
+- **Daily**: Monitor CloudWatch alerts
+- **Weekly**: Review logs and metrics
+- **Monthly**: Update dependencies
+- **Quarterly**: Security audit
+- **Annually**: Disaster recovery drill
+
+### Update Procedure
+```bash
+# 1. Pull latest code
+git pull origin main
+
+# 2. Update dependencies
+pip install -r requirements.txt --upgrade
+
+# 3. Run migrations
+flask db upgrade
+
+# 4. Rebuild and deploy
+docker-compose build
+docker-compose up -d
+
+# 5. Verify deployment
+curl http://localhost:5000/health
+```
+
+---
+
+## Support & Documentation
+
+### Documentation Links
+- [API Documentation](docs/api_documentation.md)
+- [Database Schema](database_schema.md)
+- [Configuration Guide](config.md)
+- [README](README.md)
+
+### Support Channels
+- Email: support@hospital.com
+- Slack: #hospital-support
+- Issues: GitHub Issues
+
+---
+
+## Cost Optimization
+
+### AWS Cost Saving Tips
+1. Use Reserved Instances for long-running workloads
+2. Enable auto-scaling to scale down during low traffic
+3. Use S3 for static assets instead of EBS
+4. Enable CloudWatch Logs retention policies
+5. Use Cost Explorer to monitor spending
+
+### Estimated Monthly Costs
+- ECS (Fargate): $50-100
+- RDS (Aurora): $100-200
+- ALB: $20-30
+- CloudWatch: $10-20
+- ECR: $5-10
+- **Total**: ~$200-400/month
+
+---
+
+## Security Best Practices
+
+### Application Security
+- Use HTTPS only
+- Implement rate limiting
+- Validate all inputs
+- Use parameterized queries
+- Enable CSRF protection
+- Implement RBAC
+- Regular security updates
+
+### Infrastructure Security
+- Use VPC with private subnets
+- Security groups with least privilege
+- Enable encryption at rest
+- Use IAM roles instead of access keys
+- Enable CloudTrail for audit logging
+- Regular security audits
+
+---
+
+## Appendix
+
+### Useful Commands
+```bash
+# Check AWS region
+aws configure get region
+
+# List all ECS clusters
+aws ecs list-clusters
+
+# List all ECR repositories
+aws ecr describe-repositories
+
+# View CloudWatch metrics
+aws cloudwatch list-metrics --namespace HospitalManagement
+
+# Terraform destroy
+terraform destroy
+```
+
+### Contact Information
+- **DevOps Team**: devops@hospital.com
+- **Development Team**: dev@hospital.com
+- **Infrastructure Team**: infra@hospital.com
+
+---
+
+**Last Updated**: July 2026
+**Version**: 1.0.0

@@ -268,18 +268,58 @@ See `config.md` for detailed schema.
 
 ## 🌐 Deployment
 
-The application is designed to be easily deployed on:
-- AWS (EC2, RDS, S3)
-- Docker containers
-- Traditional VPS
-- On-premise servers
+### Quick Start with Docker
+```bash
+# Start all services
+docker-compose up -d
 
-For production deployment, ensure:
-- All environment variables are properly configured
-- Database backups are in place
-- SSL/TLS certificate is installed
-- WSGI server (Gunicorn) is configured
-- Reverse proxy (Nginx) is setup
+# Access application
+http://localhost:5000
+```
+
+### AWS Deployment
+The application is designed for production deployment on AWS using:
+- **ECS** (Elastic Container Service) for container orchestration
+- **ECR** (Elastic Container Registry) for Docker images
+- **RDS** (Relational Database Service) for MySQL
+- **ALB** (Application Load Balancer) for traffic distribution
+- **CloudWatch** for monitoring and logging
+- **Terraform** for infrastructure as code
+
+#### Deploy to AWS
+```bash
+# 1. Configure Terraform
+cd terraform
+cp terraform.tfvars.example terraform.tfvars
+# Edit terraform.tfvars with your values
+
+# 2. Deploy infrastructure
+terraform init
+terraform plan
+terraform apply
+
+# 3. Deploy application
+cd ..
+./deploy.sh  # Linux/Mac
+# or
+deploy.bat  # Windows
+```
+
+For detailed deployment instructions, see [DEPLOYMENT.md](DEPLOYMENT.md)
+
+### CI/CD Pipeline
+The project includes GitHub Actions for automated deployment:
+- Automatic testing on push
+- Docker image building and pushing to ECR
+- ECS service deployment
+- Health checks and notifications
+
+See `.github/workflows/deploy.yml` for configuration.
+
+### Monitoring
+- **Prometheus**: http://localhost:9090
+- **Grafana**: http://localhost:3000 (admin/admin)
+- **Health Check**: http://localhost:5000/health
 
 ## 📞 Support
 

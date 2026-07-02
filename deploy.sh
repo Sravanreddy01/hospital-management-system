@@ -1,0 +1,115 @@
+#!/bin/bash
+
+# Hospital Management System - Deployment Script
+# This script automates the deployment process to AWS
+
+set -e  # Exit on error
+
+# Colors for output
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+NC='\033[0m' # No Color
+
+# Configuration
+AWS_REGION="ap-south-1"
+ECR_REPO_NAME="hospital-management-system"
+CLUSTER_NAME="hospital-cluster"
+SERVICE_NAME="hospital-service"
+IMAGE_TAG=${1:-latest}
+
+echo -e "${GREEN}Starting deployment process...${NC}"
+
+# Function to print colored output
+print_status() {
+    echo -e "${GREEN}[INFO]${NC} $1"
+}
+
+print_error() {
+    echo -e "${RED}[ERROR]${NC} $1"
+}
+
+print_warning() {
+    echo -e "${YELLOW}[WARNING]${NC} $1"
+}
+
+# Check if AWS CLI is configured
+print_status "Checking AWS CLI configuration..."
+if ! aws sts get-caller-identity > /dev/null 2>&1; then
+    print_error "AWS CLI not configured. Please run 'aws configure' first."
+    exit 1
+fi
+
+AWS_ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+print_status "AWS Account ID: $AWS_ACCOUNT_ID"
+print_status "AWS Region: $AWS_REGION"
+
+# Get ECR repository URL
+ECR_REPO_URL="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPO_NAME}"
+print_status "ECR Repository: $ECR_REPO_URL"
+
+# Check if ECR repository exists, create if not
+print_status "Checking ECR repository..."
+if ! aws ecr describe-repositories --repository-names $ECR_REPO_NAME --region $AWS_REGION > /dev/null 2>&1; then
+    print_warning "ECR repository not found. Creating..."
+    aws ecr create-repository \
+        --repository-name $ECR_REPO_NAME \
+        --region $AWS_REGION \
+        --image-scanning-configuration scanOnPush=true
+    print_status "ECR repository created successfully."
+else
+    print_status "ECR repository exists."
+fi
+
+# Login to ECR
+print_status "Logging in to ECR..."
+aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin $ECR_REPO_URL
+
+# Build Docker image
+print_status "Building Docker image..."
+docker build -t $ECR_REPO_NAME:$IMAGE_TAG .
+
+# Tag image for ECR
+print_status "Tagging image for ECR..."
+docker tag $ECR_REPO_NAME:$IMAGE_TAG $ECR_REPO_URL:$IMAGE_TAG
+
+# Push image to ECR
+print_status "Pushing image to ECR..."
+docker push $ECR_REPO_URL:$IMAGE_TAG
+
+# Check if ECS cluster exists
+print_status "Checking ECS cluster..."
+if ! aws ecs describe-clusters --clusters $CLUSTER_NAME --region $AWS_REGION > /dev/null 2>&1; then
+    print_warning "ECS cluster not found. Please run Terraform first to create infrastructure."
+    print_warning "Run: cd terraform && terraform apply"
+    exit 1
+fi
+
+# Update ECS service
+print_status "Updating ECS service..."
+aws ecs update-service \
+    --cluster $CLUSTER_NAME \
+    --service $SERVICE_NAME \
+    --force-new-deployment \
+    --region $AWS_REGION
+
+# Wait for deployment to complete
+print_status "Waiting for deployment to complete..."
+aws ecs wait services-stable \
+    --cluster $CLUSTER_NAME \
+    --services $SERVICE_NAME \
+    --region $AWS_REGION
+
+# Get ALB DNS name
+ALB_DNS=$(aws elbv2 describe-load-balancers --names hospital-alb --region $AWS_REGION --query 'LoadBalancers[0].DNSName' --output text 2>/dev/null || echo "N/A")
+
+echo -e "${GREEN}========================================${NC}"
+echo -e "${GREEN}Deployment completed successfully!${NC}"
+echo -e "${GREEN}========================================${NC}"
+echo -e "Image: $ECR_REPO_URL:$IMAGE_TAG"
+echo -e "Cluster: $CLUSTER_NAME"
+echo -e "Service: $SERVICE_NAME"
+if [ "$ALB_DNS" != "N/A" ]; then
+    echo -e "Application URL: http://$ALB_DNS"
+fi
+echo -e "${GREEN}========================================${NC}"
