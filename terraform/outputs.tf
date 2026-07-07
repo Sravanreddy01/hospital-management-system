@@ -56,8 +56,13 @@ output "cloudwatch_log_group_name" {
 }
 
 output "security_group_web_id" {
-  description = "Web security group ID"
+  description = "ECS task security group ID"
   value       = aws_security_group.web_sg.id
+}
+
+output "security_group_alb_id" {
+  description = "Application Load Balancer security group ID"
+  value       = aws_security_group.alb_sg.id
 }
 
 output "security_group_database_id" {
@@ -95,6 +100,16 @@ output "jenkins_url" {
   value       = var.enable_jenkins_server ? "http://${aws_instance.jenkins[0].public_dns}:8080" : null
 }
 
+output "jenkins_instance_id" {
+  description = "Jenkins EC2 instance ID for AWS Systems Manager access"
+  value       = var.enable_jenkins_server ? aws_instance.jenkins[0].id : null
+}
+
+output "jenkins_admin_secret_name" {
+  description = "AWS Secrets Manager secret containing the Jenkins admin password"
+  value       = var.enable_jenkins_server ? aws_secretsmanager_secret.jenkins_admin_password[0].name : null
+}
+
 output "kms_key_arn" {
   description = "KMS key ARN used for application encryption"
   value       = aws_kms_key.hospital_key.arn
@@ -118,4 +133,29 @@ output "guardduty_detector_id" {
 output "aws_config_recorder_name" {
   description = "AWS Config recorder name"
   value       = aws_config_configuration_recorder.hospital_config.name
+}
+
+output "codebuild_project_name" {
+  description = "AWS CodeBuild project for Docker builds"
+  value       = aws_codebuild_project.docker_build.name
+}
+
+output "codepipeline_name" {
+  description = "AWS CodePipeline name for the AWS-native CI/CD workflow"
+  value       = aws_codepipeline.hospital_pipeline.name
+}
+
+output "pipeline_artifacts_bucket_name" {
+  description = "S3 bucket for CodePipeline artifacts"
+  value       = aws_s3_bucket.pipeline_artifacts.id
+}
+
+output "codecommit_clone_url_http" {
+  description = "AWS CodeCommit HTTPS clone URL"
+  value       = aws_codecommit_repository.hospital_repo.clone_url_http
+}
+
+output "codecommit_clone_url_ssh" {
+  description = "AWS CodeCommit SSH clone URL"
+  value       = aws_codecommit_repository.hospital_repo.clone_url_ssh
 }

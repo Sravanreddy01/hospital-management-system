@@ -24,16 +24,23 @@
 
 ### AWS Services Required
 - AWS Account with appropriate permissions
+- CodeCommit (AWS-hosted source repository)
+- CodePipeline (AWS-native CI/CD orchestration)
+- CodeBuild (AWS-managed Docker builds)
 - ECR (Elastic Container Registry)
 - ECS (Elastic Container Service)
 - RDS (Relational Database Service)
 - ALB (Application Load Balancer)
+- EC2 (Jenkins server in AWS)
+- Systems Manager (secure Jenkins instance access)
 - CloudFront (CDN)
 - S3 (Static Assets Storage)
 - Route 53 (DNS Management)
 - ACM (SSL/TLS Certificates)
 - WAF (Web Application Firewall)
 - CloudWatch (Monitoring & Logging)
+- Secrets Manager and KMS
+- CloudTrail, GuardDuty, Security Hub, and AWS Config
 
 ### Required AWS IAM Permissions
 ```json
@@ -57,7 +64,19 @@
         "cloudfront:*",
         "route53:*",
         "acm:*",
-        "wafv2:*"
+        "wafv2:*",
+        "codecommit:*",
+        "codepipeline:*",
+        "codebuild:*",
+        "events:*",
+        "secretsmanager:*",
+        "kms:*",
+        "cloudtrail:*",
+        "guardduty:*",
+        "securityhub:*",
+        "config:*",
+        "ssm:*",
+        "ec2:*"
       ],
       "Resource": "*"
     }
@@ -146,7 +165,8 @@ cd terraform
 cp terraform.tfvars.example terraform.tfvars
 
 # Edit terraform.tfvars with your values
-# Important: Update db_password, secret_key, acm_certificate_arn
+# Important: update domain_name, db_password, secret_key,
+# jenkins_admin_cidr, and jenkins_admin_password
 ```
 
 ### 3. Initialize Terraform
@@ -173,6 +193,11 @@ Save the outputs for later use:
 - `alb_dns_name`: Load balancer URL
 - `ecr_repository_url`: Docker registry URL
 - `rds_cluster_endpoint`: Database endpoint
+- `cloudfront_domain_name`: CDN URL
+- `codecommit_clone_url_http`: AWS-hosted Git repository URL
+- `codepipeline_name`: AWS-native CI/CD pipeline
+- `jenkins_url`: Jenkins URL on AWS EC2
+- `jenkins_admin_secret_name`: Jenkins admin password secret in AWS Secrets Manager
 
 ---
 
@@ -223,69 +248,34 @@ docker-compose down
 
 ## CI/CD Pipeline
 
-### GitHub Actions Setup
+### AWS-Native Pipeline
 
-Create `.github/workflows/deploy.yml`:
+Terraform creates this AWS-only CI/CD workflow:
 
-```yaml
-name: Deploy to AWS
+1. CodeCommit stores the repository.
+2. EventBridge detects changes to the configured branch.
+3. CodePipeline starts the delivery workflow.
+4. CodeBuild builds and scans the Docker image.
+5. ECR stores the Docker image.
+6. ECS Fargate deploys the application.
+7. S3 receives static assets.
+8. CloudFront is invalidated after deployment.
 
-on:
-  push:
-    branches: [ main ]
-  pull_request:
-    branches: [ main ]
+After `terraform apply`, push the project to the CodeCommit clone URL from `terraform output`.
 
-jobs:
-  build-and-deploy:
-    runs-on: ubuntu-latest
-    
-    steps:
-    - name: Checkout code
-      uses: actions/checkout@v3
-    
-    - name: Set up Python
-      uses: actions/setup-python@v4
-      with:
-        python-version: '3.9'
-    
-    - name: Install dependencies
-      run: |
-        pip install -r requirements.txt
-    
-    - name: Run tests
-      run: |
-        pytest tests/ --cov=app --cov-report=xml
-    
-    - name: Build Docker image
-      run: |
-        docker build -t hospital-management-system .
-    
-    - name: Configure AWS credentials
-      uses: aws-actions/configure-aws-credentials@v2
-      with:
-        aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-        aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-        aws-region: ap-south-1
-    
-    - name: Login to ECR
-      run: |
-        aws ecr get-login-password --region ap-south-1 | docker login --username AWS --password-stdin ${{ secrets.ECR_REPOSITORY }}
-    
-    - name: Push to ECR
-      run: |
-        docker tag hospital-management-system:latest ${{ secrets.ECR_REPOSITORY }}:latest
-        docker push ${{ secrets.ECR_REPOSITORY }}:latest
-    
-    - name: Deploy to ECS
-      run: |
-        aws ecs update-service --cluster hospital-cluster --service hospital-service --force-new-deployment
-```
+### Jenkins On AWS
 
-### Required GitHub Secrets
-- `AWS_ACCESS_KEY_ID`
-- `AWS_SECRET_ACCESS_KEY`
-- `ECR_REPOSITORY`
+Terraform also creates a Jenkins server on EC2:
+
+- Jenkins uses the EC2 IAM role for AWS access.
+- Jenkins does not need stored AWS access keys.
+- Jenkins admin password is stored in AWS Secrets Manager.
+- Jenkins UI is restricted to `jenkins_admin_cidr`.
+- SSH is not opened; use AWS Systems Manager Session Manager for instance access.
+
+### Optional GitHub Actions
+
+`.github/workflows/deploy.yml` remains available if you also want to deploy from GitHub, but the primary project workflow is AWS CodeCommit, CodePipeline, and CodeBuild.
 
 ---
 
@@ -367,7 +357,7 @@ aws rds create-db-snapshot --db-instance-identifier hospital-db --db-snapshot-id
 #### 1. Database Connection Failed
 ```bash
 # Check database status
-aws rds describe-db-clusters --db-cluster-identifier hospital-cluster
+aws rds describe-db-clusters --db-cluster-identifier hospital-management-system-cluster
 
 # Check security groups
 aws ec2 describe-security-groups --group-ids <security-group-id>
@@ -401,13 +391,13 @@ terraform apply
 #### 4. ECS Deployment Failed
 ```bash
 # Check service status
-aws ecs describe-services --cluster hospital-cluster --services hospital-service
+aws ecs describe-services --cluster hospital-management-system-cluster --services hospital-management-system-service
 
 # Check task definition
-aws ecs describe-task-definition --task-definition hospital-task
+aws ecs describe-task-definition --task-definition hospital-management-system-task
 
 # Check events
-aws ecs describe-services --cluster hospital-cluster --services hospital-service --query 'services[0].events'
+aws ecs describe-services --cluster hospital-management-system-cluster --services hospital-management-system-service --query 'services[0].events'
 ```
 
 ### Health Check Commands
@@ -416,10 +406,10 @@ aws ecs describe-services --cluster hospital-cluster --services hospital-service
 curl http://localhost:5000/health
 
 # Database health
-aws rds describe-db-clusters --db-cluster-identifier hospital-cluster
+aws rds describe-db-clusters --db-cluster-identifier hospital-management-system-cluster
 
 # ECS health
-aws ecs describe-services --cluster hospital-cluster --services hospital-service
+aws ecs describe-services --cluster hospital-management-system-cluster --services hospital-management-system-service
 ```
 
 ---

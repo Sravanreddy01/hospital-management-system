@@ -7,8 +7,8 @@ setlocal enabledelayedexpansion
 REM Configuration
 set AWS_REGION=ap-south-1
 set ECR_REPO_NAME=hospital-management-system
-set CLUSTER_NAME=hospital-cluster
-set SERVICE_NAME=hospital-service
+set CLUSTER_NAME=hospital-management-system-cluster
+set SERVICE_NAME=hospital-management-system-service
 set STATIC_DIR=app\static
 set IMAGE_TAG=%1
 if "%IMAGE_TAG%"=="" set IMAGE_TAG=latest
@@ -76,7 +76,7 @@ echo [INFO] Waiting for deployment to complete...
 aws ecs wait services-stable --cluster %CLUSTER_NAME% --services %SERVICE_NAME% --region %AWS_REGION%
 
 REM Sync static assets to S3 if the Terraform bucket exists
-set STATIC_BUCKET=%ECR_REPO_NAME%-static-assets-prod
+set STATIC_BUCKET=%ECR_REPO_NAME%-static-assets-prod-%AWS_ACCOUNT_ID%
 aws s3api head-bucket --bucket %STATIC_BUCKET% >nul 2>&1
 if errorlevel 1 (
     echo [WARNING] Static assets bucket not found: %STATIC_BUCKET%. Skipping S3 sync.
@@ -86,7 +86,7 @@ if errorlevel 1 (
 )
 
 REM Get ALB DNS name
-for /f "tokens=*" %%i in ('aws elbv2 describe-load-balancers --names hospital-alb --region %AWS_REGION% --query "LoadBalancers[0].DNSName" --output text 2^>nul') do set ALB_DNS=%%i
+for /f "tokens=*" %%i in ('aws elbv2 describe-load-balancers --names hospital-management-system-alb --region %AWS_REGION% --query "LoadBalancers[0].DNSName" --output text 2^>nul') do set ALB_DNS=%%i
 
 REM Get CloudFront distribution ID (if deployed)
 for /f "tokens=*" %%i in ('aws cloudfront list-distributions --query "DistributionList.Items[?contains(Comment, '%ECR_REPO_NAME%')].Id | [0]" --output text 2^>nul') do set CLOUDFRONT_ID=%%i

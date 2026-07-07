@@ -6,8 +6,8 @@
 set -e
 
 AWS_REGION="ap-south-1"
-CLUSTER_NAME="hospital-cluster"
-SERVICE_NAME="hospital-service"
+CLUSTER_NAME="hospital-management-system-cluster"
+SERVICE_NAME="hospital-management-system-service"
 
 echo "Setting up CloudWatch monitoring..."
 

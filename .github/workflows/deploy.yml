@@ -9,9 +9,8 @@ on:
 env:
   AWS_REGION: ap-south-1
   ECR_REPOSITORY: hospital-management-system
-  ECS_CLUSTER: hospital-cluster
-  ECS_SERVICE: hospital-service
-  STATIC_BUCKET: hospital-management-system-static-assets-prod
+  ECS_CLUSTER: hospital-management-system-cluster
+  ECS_SERVICE: hospital-management-system-service
   PYTHON_VERSION: "3.9"
 
 jobs:
@@ -115,6 +114,9 @@ jobs:
 
       - name: Sync static assets to S3
         run: |
+          AWS_ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+          STATIC_BUCKET="${ECR_REPOSITORY}-static-assets-prod-${AWS_ACCOUNT_ID}"
+
           aws s3 sync app/static s3://$STATIC_BUCKET/static \
             --delete \
             --cache-control "public,max-age=31536000,immutable" \

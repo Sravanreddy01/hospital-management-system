@@ -14,8 +14,8 @@ NC='\033[0m' # No Color
 # Configuration
 AWS_REGION="ap-south-1"
 ECR_REPO_NAME="hospital-management-system"
-CLUSTER_NAME="hospital-cluster"
-SERVICE_NAME="hospital-service"
+CLUSTER_NAME="hospital-management-system-cluster"
+SERVICE_NAME="hospital-management-system-service"
 IMAGE_TAG=${1:-latest}
 STATIC_DIR="app/static"
 
@@ -102,7 +102,7 @@ aws ecs wait services-stable \
     --region $AWS_REGION
 
 # Sync static assets to S3 if the Terraform bucket exists
-STATIC_BUCKET="${ECR_REPO_NAME}-static-assets-prod"
+STATIC_BUCKET="${ECR_REPO_NAME}-static-assets-prod-${AWS_ACCOUNT_ID}"
 if aws s3api head-bucket --bucket "$STATIC_BUCKET" >/dev/null 2>&1; then
     print_status "Syncing static assets to S3 bucket: $STATIC_BUCKET"
     aws s3 sync "$STATIC_DIR" "s3://$STATIC_BUCKET/static" \
@@ -114,7 +114,7 @@ else
 fi
 
 # Get ALB DNS name
-ALB_DNS=$(aws elbv2 describe-load-balancers --names hospital-alb --region $AWS_REGION --query 'LoadBalancers[0].DNSName' --output text 2>/dev/null || echo "N/A")
+ALB_DNS=$(aws elbv2 describe-load-balancers --names hospital-management-system-alb --region $AWS_REGION --query 'LoadBalancers[0].DNSName' --output text 2>/dev/null || echo "N/A")
 
 # Get CloudFront distribution ID (if deployed)
 CLOUDFRONT_ID=$(aws cloudfront list-distributions --query "DistributionList.Items[?contains(Comment, '${ECR_REPO_NAME}')].Id | [0]" --output text 2>/dev/null || echo "N/A")

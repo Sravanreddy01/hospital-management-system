@@ -1,6 +1,10 @@
 # Environment variables
 .env
 .env.local
+terraform/*.tfvars
+terraform/.terraform/
+terraform/terraform.tfstate
+terraform/terraform.tfstate.backup
 
 # Python
 __pycache__/

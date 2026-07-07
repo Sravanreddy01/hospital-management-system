@@ -9,6 +9,8 @@ provider "aws" {
   region = var.cloudfront_region
 }
 
+data "aws_caller_identity" "current" {}
+
 terraform {
   required_version = ">= 1.0"
   required_providers {
@@ -137,9 +139,9 @@ resource "aws_route_table_association" "private_rta" {
 }
 
 # Security Groups
-resource "aws_security_group" "web_sg" {
-  name        = "${var.project_name}-web-sg"
-  description = "Security group for web application"
+resource "aws_security_group" "alb_sg" {
+  name        = "${var.project_name}-alb-sg"
+  description = "Security group for the public application load balancer"
   vpc_id      = aws_vpc.hospital_vpc.id
 
   ingress {
@@ -164,7 +166,32 @@ resource "aws_security_group" "web_sg" {
   }
 
   tags = {
-    Name        = "${var.project_name}-web-sg"
+    Name        = "${var.project_name}-alb-sg"
+    Environment = var.environment
+  }
+}
+
+resource "aws_security_group" "web_sg" {
+  name        = "${var.project_name}-web-sg"
+  description = "Security group for ECS application tasks"
+  vpc_id      = aws_vpc.hospital_vpc.id
+
+  ingress {
+    from_port       = 5000
+    to_port         = 5000
+    protocol        = "tcp"
+    security_groups = [aws_security_group.alb_sg.id]
+  }
+
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = {
+    Name        = "${var.project_name}-ecs-tasks-sg"
     Environment = var.environment
   }
 }
@@ -246,6 +273,17 @@ resource "aws_ecs_cluster" "hospital_cluster" {
   }
 }
 
+# AWS-hosted source repository
+resource "aws_codecommit_repository" "hospital_repo" {
+  repository_name = var.codecommit_repository_name
+  description     = "AWS-hosted source repository for ${var.project_name}"
+
+  tags = {
+    Name        = "${var.project_name}-codecommit"
+    Environment = var.environment
+  }
+}
+
 # ECR Repository
 resource "aws_ecr_repository" "hospital_ecr" {
   name                 = var.ecr_repo_name
@@ -259,6 +297,27 @@ resource "aws_ecr_repository" "hospital_ecr" {
     Name        = "${var.project_name}-ecr-repo"
     Environment = var.environment
   }
+}
+
+resource "aws_ecr_lifecycle_policy" "hospital_ecr_lifecycle" {
+  repository = aws_ecr_repository.hospital_ecr.name
+
+  policy = jsonencode({
+    rules = [
+      {
+        rulePriority = 1
+        description  = "Keep last 20 Docker images"
+        selection = {
+          tagStatus   = "any"
+          countType   = "imageCountMoreThan"
+          countNumber = 20
+        }
+        action = {
+          type = "expire"
+        }
+      }
+    ]
+  })
 }
 
 # ECS Task Definition
@@ -317,7 +376,7 @@ resource "aws_lb" "hospital_alb" {
   name               = "${var.project_name}-alb"
   internal           = false
   load_balancer_type = "application"
-  security_groups    = [aws_security_group.web_sg.id]
+  security_groups    = [aws_security_group.alb_sg.id]
   subnets            = aws_subnet.public_subnets[*].id
 
   enable_deletion_protection = false
@@ -463,13 +522,6 @@ resource "aws_security_group" "jenkins_sg" {
     cidr_blocks = [var.jenkins_admin_cidr]
   }
 
-  ingress {
-    from_port   = 22
-    to_port     = 22
-    protocol    = "tcp"
-    cidr_blocks = [var.jenkins_admin_cidr]
-  }
-
   egress {
     from_port   = 0
     to_port     = 0
@@ -499,6 +551,23 @@ resource "aws_iam_role" "jenkins_role" {
   })
 }
 
+resource "aws_secretsmanager_secret" "jenkins_admin_password" {
+  count      = var.enable_jenkins_server ? 1 : 0
+  name       = "${var.project_name}/jenkins/admin-password"
+  kms_key_id = aws_kms_key.hospital_key.arn
+
+  tags = {
+    Name        = "${var.project_name}-jenkins-admin-password"
+    Environment = var.environment
+  }
+}
+
+resource "aws_secretsmanager_secret_version" "jenkins_admin_password" {
+  count         = var.enable_jenkins_server ? 1 : 0
+  secret_id     = aws_secretsmanager_secret.jenkins_admin_password[0].id
+  secret_string = var.jenkins_admin_password
+}
+
 resource "aws_iam_role_policy" "jenkins_deploy_policy" {
   count = var.enable_jenkins_server ? 1 : 0
   name  = "${var.project_name}-jenkins-deploy-policy"
@@ -525,12 +594,38 @@ resource "aws_iam_role_policy" "jenkins_deploy_policy" {
           "cloudfront:CreateInvalidation",
           "cloudfront:GetInvalidation",
           "cloudfront:ListDistributions",
+          "codecommit:BatchGetRepositories",
+          "codecommit:GitPull",
+          "codecommit:GetBranch",
+          "codecommit:GetCommit",
+          "codecommit:GetRepository",
+          "codecommit:ListBranches",
           "sts:GetCallerIdentity"
         ]
         Resource = "*"
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "secretsmanager:GetSecretValue"
+        ]
+        Resource = aws_secretsmanager_secret.jenkins_admin_password[0].arn
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "kms:Decrypt"
+        ]
+        Resource = aws_kms_key.hospital_key.arn
       }
     ]
   })
+}
+
+resource "aws_iam_role_policy_attachment" "jenkins_ssm" {
+  count      = var.enable_jenkins_server ? 1 : 0
+  role       = aws_iam_role.jenkins_role[0].name
+  policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
 }
 
 resource "aws_iam_instance_profile" "jenkins_profile" {
@@ -547,25 +642,471 @@ resource "aws_instance" "jenkins" {
   vpc_security_group_ids      = [aws_security_group.jenkins_sg[0].id]
   iam_instance_profile        = aws_iam_instance_profile.jenkins_profile[0].name
   associate_public_ip_address = true
+  monitoring                  = true
 
   user_data = <<-EOF
     #!/bin/bash
     dnf update -y
-    dnf install -y docker git java-17-amazon-corretto
+    dnf install -y docker git java-17-amazon-corretto awscli python3 python3-pip unzip dnf-plugins-core
+    dnf install -y docker-compose-plugin || true
     systemctl enable --now docker
     usermod -aG docker ec2-user
+    dnf config-manager --add-repo https://rpm.releases.hashicorp.com/AmazonLinux/hashicorp.repo
+    dnf install -y terraform
+
+    AWS_REGION="${var.aws_region}"
+    JENKINS_SECRET_ID="${aws_secretsmanager_secret.jenkins_admin_password[0].name}"
+    JENKINS_ADMIN_PASSWORD=$(aws secretsmanager get-secret-value --secret-id "$${JENKINS_SECRET_ID}" --query SecretString --output text --region "$${AWS_REGION}")
+    JENKINS_ADMIN_PASSWORD_B64=$(printf '%s' "$${JENKINS_ADMIN_PASSWORD}" | base64 -w0)
+
     curl -fsSL https://pkg.jenkins.io/redhat-stable/jenkins.io-2023.key -o /tmp/jenkins.key
     rpm --import /tmp/jenkins.key
     curl -fsSL https://pkg.jenkins.io/redhat-stable/jenkins.repo -o /etc/yum.repos.d/jenkins.repo
     dnf install -y jenkins
     usermod -aG docker jenkins
+    mkdir -p /var/lib/jenkins/init.groovy.d
+    cat > /var/lib/jenkins/init.groovy.d/basic-security.groovy <<GROOVY
+    import jenkins.model.*
+    import hudson.security.*
+
+    def instance = Jenkins.get()
+    def adminUsername = "${var.jenkins_admin_user}"
+    def adminPassword = new String("$${JENKINS_ADMIN_PASSWORD_B64}".decodeBase64(), "UTF-8")
+    def realm = new HudsonPrivateSecurityRealm(false)
+
+    if (realm.getUser(adminUsername) == null) {
+      realm.createAccount(adminUsername, adminPassword)
+    }
+
+    instance.setSecurityRealm(realm)
+    def strategy = new FullControlOnceLoggedInAuthorizationStrategy()
+    strategy.setAllowAnonymousRead(false)
+    instance.setAuthorizationStrategy(strategy)
+    instance.save()
+
+    new File(Jenkins.get().getRootDir(), 'jenkins.install.UpgradeWizard.state').text = '2.0'
+    new File('/var/lib/jenkins/init.groovy.d/basic-security.groovy').delete()
+    GROOVY
+    chown -R jenkins:jenkins /var/lib/jenkins/init.groovy.d
+    mkdir -p /etc/systemd/system/jenkins.service.d
+    cat > /etc/systemd/system/jenkins.service.d/override.conf <<SYSTEMD
+    [Service]
+    Environment="JENKINS_JAVA_OPTIONS=-Djenkins.install.runSetupWizard=false"
+    SYSTEMD
+    systemctl daemon-reload
     systemctl enable --now jenkins
   EOF
+
+  metadata_options {
+    http_endpoint = "enabled"
+    http_tokens   = "required"
+  }
+
+  root_block_device {
+    encrypted = true
+  }
+
+  depends_on = [
+    aws_iam_role_policy.jenkins_deploy_policy,
+    aws_iam_role_policy_attachment.jenkins_ssm,
+    aws_secretsmanager_secret_version.jenkins_admin_password
+  ]
 
   tags = {
     Name        = "${var.project_name}-jenkins"
     Environment = var.environment
   }
+}
+
+# AWS-managed Docker build service
+resource "aws_cloudwatch_log_group" "codebuild_logs" {
+  name              = "/aws/codebuild/${var.project_name}"
+  retention_in_days = 30
+  kms_key_id        = aws_kms_key.hospital_key.arn
+
+  tags = {
+    Name        = "${var.project_name}-codebuild-logs"
+    Environment = var.environment
+  }
+}
+
+resource "aws_iam_role" "codebuild_role" {
+  name = "${var.project_name}-codebuild-role"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Action = "sts:AssumeRole"
+      Effect = "Allow"
+      Principal = {
+        Service = "codebuild.amazonaws.com"
+      }
+    }]
+  })
+}
+
+resource "aws_iam_role_policy" "codebuild_policy" {
+  name = "${var.project_name}-codebuild-policy"
+  role = aws_iam_role.codebuild_role.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "logs:CreateLogStream",
+          "logs:PutLogEvents"
+        ]
+        Resource = "${aws_cloudwatch_log_group.codebuild_logs.arn}:*"
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "ecr:GetAuthorizationToken",
+          "ecr:BatchCheckLayerAvailability",
+          "ecr:BatchGetImage",
+          "ecr:CompleteLayerUpload",
+          "ecr:DescribeImageScanFindings",
+          "ecr:DescribeImages",
+          "ecr:DescribeRepositories",
+          "ecr:InitiateLayerUpload",
+          "ecr:PutImage",
+          "ecr:UploadLayerPart"
+        ]
+        Resource = "*"
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "ecs:DescribeServices",
+          "ecs:UpdateService",
+          "s3:ListBucket",
+          "s3:GetObject",
+          "s3:PutObject",
+          "s3:DeleteObject",
+          "cloudfront:CreateInvalidation",
+          "cloudfront:GetInvalidation",
+          "cloudfront:ListDistributions",
+          "codecommit:GitPull",
+          "codecommit:GetBranch",
+          "codecommit:GetCommit",
+          "codecommit:GetRepository",
+          "sts:GetCallerIdentity"
+        ]
+        Resource = "*"
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "s3:GetObject",
+          "s3:GetObjectVersion",
+          "s3:PutObject"
+        ]
+        Resource = "${aws_s3_bucket.pipeline_artifacts.arn}/*"
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "kms:Decrypt",
+          "kms:Encrypt",
+          "kms:GenerateDataKey",
+          "kms:DescribeKey"
+        ]
+        Resource = aws_kms_key.hospital_key.arn
+      }
+    ]
+  })
+}
+
+resource "aws_codebuild_project" "docker_build" {
+  name          = "${var.project_name}-docker-build"
+  description   = "AWS-managed Docker build and ECS deployment for ${var.project_name}"
+  service_role  = aws_iam_role.codebuild_role.arn
+  build_timeout = 30
+
+  artifacts {
+    type = "CODEPIPELINE"
+  }
+
+  environment {
+    compute_type                = "BUILD_GENERAL1_SMALL"
+    image                       = "aws/codebuild/standard:7.0"
+    type                        = "LINUX_CONTAINER"
+    privileged_mode             = true
+    image_pull_credentials_type = "CODEBUILD"
+
+    environment_variable {
+      name  = "AWS_DEFAULT_REGION"
+      value = var.aws_region
+    }
+
+    environment_variable {
+      name  = "ECR_REPOSITORY"
+      value = aws_ecr_repository.hospital_ecr.name
+    }
+
+    environment_variable {
+      name  = "ECS_CLUSTER"
+      value = aws_ecs_cluster.hospital_cluster.name
+    }
+
+    environment_variable {
+      name  = "ECS_SERVICE"
+      value = aws_ecs_service.hospital_service.name
+    }
+
+    environment_variable {
+      name  = "STATIC_BUCKET"
+      value = aws_s3_bucket.static_assets.id
+    }
+
+    environment_variable {
+      name  = "CLOUDFRONT_COMMENT"
+      value = "${var.project_name} CDN Distribution"
+    }
+  }
+
+  logs_config {
+    cloudwatch_logs {
+      group_name = aws_cloudwatch_log_group.codebuild_logs.name
+      status     = "ENABLED"
+    }
+  }
+
+  source {
+    type      = "CODEPIPELINE"
+    buildspec = file("${path.module}/../buildspec.yml")
+  }
+
+  depends_on = [aws_iam_role_policy.codebuild_policy]
+
+  tags = {
+    Name        = "${var.project_name}-codebuild"
+    Environment = var.environment
+  }
+}
+
+# AWS-native CI/CD pipeline
+resource "aws_s3_bucket" "pipeline_artifacts" {
+  bucket = "${var.project_name}-pipeline-artifacts-${var.environment}-${data.aws_caller_identity.current.account_id}"
+
+  tags = {
+    Name        = "${var.project_name}-pipeline-artifacts"
+    Environment = var.environment
+  }
+}
+
+resource "aws_s3_bucket_versioning" "pipeline_artifacts_versioning" {
+  bucket = aws_s3_bucket.pipeline_artifacts.id
+
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "pipeline_artifacts_encryption" {
+  bucket = aws_s3_bucket.pipeline_artifacts.id
+
+  rule {
+    apply_server_side_encryption_by_default {
+      kms_master_key_id = aws_kms_key.hospital_key.arn
+      sse_algorithm     = "aws:kms"
+    }
+  }
+}
+
+resource "aws_s3_bucket_public_access_block" "pipeline_artifacts_pab" {
+  bucket                  = aws_s3_bucket.pipeline_artifacts.id
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+resource "aws_iam_role" "codepipeline_role" {
+  name = "${var.project_name}-codepipeline-role"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Action = "sts:AssumeRole"
+      Effect = "Allow"
+      Principal = {
+        Service = "codepipeline.amazonaws.com"
+      }
+    }]
+  })
+}
+
+resource "aws_iam_role_policy" "codepipeline_policy" {
+  name = "${var.project_name}-codepipeline-policy"
+  role = aws_iam_role.codepipeline_role.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "s3:GetBucketVersioning",
+          "s3:GetObject",
+          "s3:GetObjectVersion",
+          "s3:PutObject"
+        ]
+        Resource = [
+          aws_s3_bucket.pipeline_artifacts.arn,
+          "${aws_s3_bucket.pipeline_artifacts.arn}/*"
+        ]
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "kms:Decrypt",
+          "kms:Encrypt",
+          "kms:GenerateDataKey",
+          "kms:DescribeKey"
+        ]
+        Resource = aws_kms_key.hospital_key.arn
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "codecommit:CancelUploadArchive",
+          "codecommit:GetBranch",
+          "codecommit:GetCommit",
+          "codecommit:GetRepository",
+          "codecommit:GetUploadArchiveStatus",
+          "codecommit:UploadArchive"
+        ]
+        Resource = aws_codecommit_repository.hospital_repo.arn
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "codebuild:BatchGetBuilds",
+          "codebuild:StartBuild"
+        ]
+        Resource = aws_codebuild_project.docker_build.arn
+      }
+    ]
+  })
+}
+
+resource "aws_codepipeline" "hospital_pipeline" {
+  name     = "${var.project_name}-pipeline"
+  role_arn = aws_iam_role.codepipeline_role.arn
+
+  artifact_store {
+    location = aws_s3_bucket.pipeline_artifacts.bucket
+    type     = "S3"
+
+    encryption_key {
+      id   = aws_kms_key.hospital_key.arn
+      type = "KMS"
+    }
+  }
+
+  stage {
+    name = "Source"
+
+    action {
+      name             = "CodeCommitSource"
+      category         = "Source"
+      owner            = "AWS"
+      provider         = "CodeCommit"
+      version          = "1"
+      output_artifacts = ["source_output"]
+
+      configuration = {
+        RepositoryName       = aws_codecommit_repository.hospital_repo.repository_name
+        BranchName           = var.codecommit_branch
+        PollForSourceChanges = "false"
+      }
+    }
+  }
+
+  stage {
+    name = "BuildAndDeploy"
+
+    action {
+      name             = "DockerBuildEcsDeploy"
+      category         = "Build"
+      owner            = "AWS"
+      provider         = "CodeBuild"
+      version          = "1"
+      input_artifacts  = ["source_output"]
+
+      configuration = {
+        ProjectName = aws_codebuild_project.docker_build.name
+      }
+    }
+  }
+
+  depends_on = [aws_iam_role_policy.codepipeline_policy]
+
+  tags = {
+    Name        = "${var.project_name}-pipeline"
+    Environment = var.environment
+  }
+}
+
+resource "aws_iam_role" "codepipeline_events_role" {
+  name = "${var.project_name}-codepipeline-events-role"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Action = "sts:AssumeRole"
+      Effect = "Allow"
+      Principal = {
+        Service = "events.amazonaws.com"
+      }
+    }]
+  })
+}
+
+resource "aws_iam_role_policy" "codepipeline_events_policy" {
+  name = "${var.project_name}-codepipeline-events-policy"
+  role = aws_iam_role.codepipeline_events_role.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "codepipeline:StartPipelineExecution"
+        ]
+        Resource = aws_codepipeline.hospital_pipeline.arn
+      }
+    ]
+  })
+}
+
+resource "aws_cloudwatch_event_rule" "codecommit_change" {
+  name        = "${var.project_name}-codecommit-change"
+  description = "Start the AWS-native pipeline when the CodeCommit branch changes"
+
+  event_pattern = jsonencode({
+    source        = ["aws.codecommit"]
+    "detail-type" = ["CodeCommit Repository State Change"]
+    resources     = [aws_codecommit_repository.hospital_repo.arn]
+    detail = {
+      event         = ["referenceCreated", "referenceUpdated"]
+      referenceType = ["branch"]
+      referenceName = [var.codecommit_branch]
+    }
+  })
+}
+
+resource "aws_cloudwatch_event_target" "codepipeline" {
+  rule      = aws_cloudwatch_event_rule.codecommit_change.name
+  target_id = "${var.project_name}-pipeline"
+  arn       = aws_codepipeline.hospital_pipeline.arn
+  role_arn  = aws_iam_role.codepipeline_events_role.arn
+
+  depends_on = [aws_iam_role_policy.codepipeline_events_policy]
 }
 
 # Secrets Manager
@@ -577,6 +1118,31 @@ resource "aws_secretsmanager_secret" "secret_key" {
 resource "aws_secretsmanager_secret_version" "secret_key" {
   secret_id     = aws_secretsmanager_secret.secret_key.id
   secret_string = var.secret_key
+}
+
+resource "aws_iam_role_policy" "ecs_execution_secrets_policy" {
+  name = "${var.project_name}-ecs-execution-secrets-policy"
+  role = aws_iam_role.ecs_execution_role.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "secretsmanager:GetSecretValue"
+        ]
+        Resource = aws_secretsmanager_secret.secret_key.arn
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "kms:Decrypt"
+        ]
+        Resource = aws_kms_key.hospital_key.arn
+      }
+    ]
+  })
 }
 
 # Auto Scaling
@@ -607,7 +1173,7 @@ resource "aws_appautoscaling_policy" "cpu_scaling_policy" {
 
 # S3 Bucket for Static Assets
 resource "aws_s3_bucket" "static_assets" {
-  bucket = "${var.project_name}-static-assets-${var.environment}"
+  bucket = "${var.project_name}-static-assets-${var.environment}-${data.aws_caller_identity.current.account_id}"
   
   tags = {
     Name        = "${var.project_name}-static-assets"
@@ -620,8 +1186,7 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "static_assets_enc
 
   rule {
     apply_server_side_encryption_by_default {
-      kms_master_key_id = aws_kms_key.hospital_key.arn
-      sse_algorithm     = "aws:kms"
+      sse_algorithm = "AES256"
     }
   }
 }
@@ -647,6 +1212,43 @@ resource "aws_kms_key" "hospital_key" {
   description             = "KMS key for ${var.project_name} application data"
   deletion_window_in_days = 7
   enable_key_rotation     = true
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "EnableAccountAdministration"
+        Effect = "Allow"
+        Principal = {
+          AWS = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:root"
+        }
+        Action   = "kms:*"
+        Resource = "*"
+      },
+      {
+        Sid    = "AllowAwsServiceEncryption"
+        Effect = "Allow"
+        Principal = {
+          Service = [
+            "cloudtrail.amazonaws.com",
+            "config.amazonaws.com",
+            "logs.${var.aws_region}.amazonaws.com",
+            "s3.amazonaws.com",
+            "secretsmanager.amazonaws.com",
+            "rds.amazonaws.com"
+          ]
+        }
+        Action = [
+          "kms:Decrypt",
+          "kms:DescribeKey",
+          "kms:Encrypt",
+          "kms:GenerateDataKey",
+          "kms:GenerateDataKey*",
+          "kms:ReEncrypt*"
+        ]
+        Resource = "*"
+      }
+    ]
+  })
 
   tags = {
     Name        = "${var.project_name}-kms"
@@ -661,7 +1263,7 @@ resource "aws_kms_alias" "hospital_key_alias" {
 
 # Security audit bucket for CloudTrail and AWS Config
 resource "aws_s3_bucket" "security_logs" {
-  bucket        = "${var.project_name}-security-logs-${var.environment}"
+  bucket        = "${var.project_name}-security-logs-${var.environment}-${data.aws_caller_identity.current.account_id}"
   force_destroy = false
 
   tags = {
@@ -959,17 +1561,17 @@ resource "aws_cloudfront_distribution" "hospital_cdn" {
     target_origin_id = "alb-origin"
 
     forwarded_values {
-      query_string = false
-      headers      = ["Host", "Origin", "Referer", "User-Agent"]
+      query_string = true
+      headers      = ["Host", "Origin", "Referer", "User-Agent", "CloudFront-Forwarded-Proto"]
       cookies {
-        forward = "none"
+        forward = "all"
       }
     }
 
     viewer_protocol_policy = "redirect-to-https"
     min_ttl                = 0
-    default_ttl            = 3600
-    max_ttl                = 86400
+    default_ttl            = 0
+    max_ttl                = 0
     compress               = true
   }
 

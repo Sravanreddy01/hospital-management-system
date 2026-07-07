@@ -1,0 +1,76 @@
+# AWS Cloud Services Setup
+
+Region: `ap-south-1`
+
+This project is configured to use AWS services for the production DevOps workflow.
+
+## What Runs On AWS
+
+- Source control: AWS CodeCommit
+- CI/CD orchestration: AWS CodePipeline and EventBridge
+- Docker build: AWS CodeBuild with privileged Docker build mode
+- Docker registry: Amazon ECR with scan-on-push
+- Docker runtime: Amazon ECS Fargate
+- Jenkins: Jenkins installed on an Amazon EC2 instance with an IAM instance profile
+- Database: Amazon Aurora MySQL through RDS
+- Static assets: Amazon S3 behind CloudFront
+- CDN: Amazon CloudFront
+- DNS: Amazon Route 53
+- SSL: AWS Certificate Manager
+- Edge protection: AWS WAF managed rule groups
+- Secrets: AWS Secrets Manager with AWS KMS encryption
+- Security and audit: GuardDuty, Security Hub, CloudTrail, AWS Config, Systems Manager
+- Logs and metrics: Amazon CloudWatch
+
+AWS does not provide a native managed Jenkins service. In this project, Jenkins runs on AWS EC2, uses AWS IAM role credentials, and deploys to AWS without storing AWS access keys inside Jenkins.
+
+## CI/CD Flow
+
+```mermaid
+flowchart LR
+    A["Developer commit"] --> B["AWS CodeCommit"]
+    B --> C["Amazon EventBridge"]
+    C --> D["AWS CodePipeline"]
+    D --> E["AWS CodeBuild"]
+    E --> F["Amazon ECR"]
+    E --> G["Amazon S3 static assets"]
+    F --> H["Amazon ECS Fargate"]
+    G --> I["Amazon CloudFront"]
+    H --> J["Application Load Balancer"]
+    I --> K["Route 53 domain"]
+```
+
+Jenkins on EC2 is also available as a second CI/CD path for the DevOps project. It builds Docker images, scans them, pushes to ECR, deploys ECS, syncs static assets to S3, and invalidates CloudFront.
+
+## Before Applying Terraform
+
+Set these values in your local `terraform/terraform.tfvars` file:
+
+```hcl
+aws_region = "ap-south-1"
+domain_name = "your-domain.com"
+jenkins_admin_cidr = "203.0.113.10/32" # Replace with your public IP, for example 49.36.10.20/32
+jenkins_admin_password = "use-a-strong-password"
+secret_key = "use-a-strong-flask-secret"
+db_username = "hospital_admin"
+db_password = "use-a-strong-database-password"
+```
+
+Do not commit `terraform.tfvars`. The repository now ignores it because it contains real secrets.
+
+## Deploy Order
+
+1. Install Terraform locally.
+2. Run `terraform init`, `terraform plan`, and `terraform apply` from the `terraform` folder.
+3. Push this repository to the CodeCommit clone URL from Terraform outputs.
+4. Push to the configured branch, default `master`, to trigger CodePipeline.
+5. Open the `jenkins_url` Terraform output if you want to use the Jenkins workflow.
+6. Read the Jenkins password from the `jenkins_admin_secret_name` output in AWS Secrets Manager.
+
+## Security Notes
+
+- Jenkins port `8080` is restricted by `jenkins_admin_cidr`.
+- SSH is not opened for Jenkins; use AWS Systems Manager Session Manager for instance access.
+- CloudFront does not cache dynamic Flask pages and forwards cookies, so login/session flows can work through the CDN.
+- `/static/*` is cached aggressively through S3 and CloudFront.
+- CloudTrail, GuardDuty, Security Hub, AWS Config, WAF, KMS, and Secrets Manager are enabled in Terraform.

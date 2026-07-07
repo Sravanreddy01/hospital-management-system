@@ -133,7 +133,36 @@ variable "jenkins_instance_type" {
 }
 
 variable "jenkins_admin_cidr" {
-  description = "CIDR allowed to access Jenkins UI over port 8080"
+  description = "CIDR allowed to access Jenkins UI over port 8080. Set this to your public IP with /32 before applying."
   type        = string
-  default     = "0.0.0.0/0"
+  default     = "203.0.113.10/32"
+
+  validation {
+    condition     = can(cidrhost(var.jenkins_admin_cidr, 0)) && var.jenkins_admin_cidr != "0.0.0.0/0"
+    error_message = "jenkins_admin_cidr must be a valid restricted CIDR, for example 203.0.113.10/32. Do not use 0.0.0.0/0."
+  }
+}
+
+variable "jenkins_admin_user" {
+  description = "Initial Jenkins administrator username"
+  type        = string
+  default     = "admin"
+}
+
+variable "jenkins_admin_password" {
+  description = "Initial Jenkins administrator password stored in AWS Secrets Manager"
+  type        = string
+  sensitive   = true
+}
+
+variable "codecommit_repository_name" {
+  description = "AWS CodeCommit repository name for source control"
+  type        = string
+  default     = "hospital-management-system"
+}
+
+variable "codecommit_branch" {
+  description = "CodeCommit branch that triggers the AWS-native CI/CD pipeline"
+  type        = string
+  default     = "master"
 }

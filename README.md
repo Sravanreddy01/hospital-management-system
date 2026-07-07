@@ -279,10 +279,15 @@ http://localhost:5000
 
 ### AWS Deployment
 The application is designed for production deployment on AWS using:
+- **CodeCommit** for AWS-hosted source control
+- **CodePipeline** and **CodeBuild** for AWS-native CI/CD
+- **Jenkins on EC2** for Jenkins-based CI/CD inside AWS
 - **ECS** (Elastic Container Service) for container orchestration
 - **ECR** (Elastic Container Registry) for Docker images
 - **RDS** (Relational Database Service) for MySQL
 - **ALB** (Application Load Balancer) for traffic distribution
+- **S3**, **CloudFront**, **Route 53**, **ACM**, and **WAF** for static assets, CDN, DNS, SSL, and edge security
+- **Secrets Manager**, **KMS**, **GuardDuty**, **Security Hub**, **CloudTrail**, **AWS Config**, and **Systems Manager** for security and audit
 - **CloudWatch** for monitoring and logging
 - **Terraform** for infrastructure as code
 
@@ -305,16 +310,17 @@ cd ..
 deploy.bat  # Windows
 ```
 
-For detailed deployment instructions, see [DEPLOYMENT.md](DEPLOYMENT.md)
+For the AWS services map, see [AWS_CLOUD_SERVICES.md](AWS_CLOUD_SERVICES.md).
+For detailed deployment instructions, see [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ### CI/CD Pipeline
-The project includes GitHub Actions for automated deployment:
-- Automatic testing on push
-- Docker image building and pushing to ECR
-- ECS service deployment
-- Health checks and notifications
+The project includes AWS-native CI/CD and Jenkins CI/CD:
+- CodeCommit changes trigger CodePipeline through EventBridge
+- CodeBuild builds Docker images, pushes to ECR, deploys ECS, syncs S3 assets, and invalidates CloudFront
+- Jenkins runs on AWS EC2 with an IAM role, so AWS keys do not need to be stored in Jenkins
+- GitHub Actions remains available as an optional external workflow
 
-See `.github/workflows/deploy.yml` for configuration.
+See `terraform/main.tf`, `buildspec.yml`, `Jenkinsfile`, and `.github/workflows/deploy.yml` for configuration.
 
 ### Monitoring
 - **Prometheus**: http://localhost:9090
