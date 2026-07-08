@@ -1,4 +1,5 @@
 version: 0.2
+# Updated for CodeBuild shell compatibility
 
 phases:
   install:
