@@ -24,9 +24,6 @@
 
 ### AWS Services Required
 - AWS Account with appropriate permissions
-- CodeCommit (AWS-hosted source repository)
-- CodePipeline (AWS-native CI/CD orchestration)
-- CodeBuild (AWS-managed Docker builds)
 - ECR (Elastic Container Registry)
 - ECS (Elastic Container Service)
 - RDS (Relational Database Service)
@@ -65,9 +62,6 @@
         "route53:*",
         "acm:*",
         "wafv2:*",
-        "codecommit:*",
-        "codepipeline:*",
-        "codebuild:*",
         "events:*",
         "secretsmanager:*",
         "kms:*",
@@ -194,8 +188,6 @@ Save the outputs for later use:
 - `ecr_repository_url`: Docker registry URL
 - `rds_cluster_endpoint`: Database endpoint
 - `cloudfront_domain_name`: CDN URL
-- `codecommit_clone_url_http`: AWS-hosted Git repository URL
-- `codepipeline_name`: AWS-native CI/CD pipeline
 - `jenkins_url`: Jenkins URL on AWS EC2
 - `jenkins_admin_secret_name`: Jenkins admin password secret in AWS Secrets Manager
 
@@ -248,20 +240,18 @@ docker-compose down
 
 ## CI/CD Pipeline
 
-### AWS-Native Pipeline
+### GitHub Actions Pipeline
 
-Terraform creates this AWS-only CI/CD workflow:
+GitHub Actions is the primary CI/CD workflow:
 
-1. CodeCommit stores the repository.
-2. EventBridge detects changes to the configured branch.
-3. CodePipeline starts the delivery workflow.
-4. CodeBuild builds and scans the Docker image.
-5. ECR stores the Docker image.
-6. ECS Fargate deploys the application.
-7. S3 receives static assets.
-8. CloudFront is invalidated after deployment.
+1. GitHub stores the repository.
+2. Pull requests run linting, unit tests, Docker build validation, and Terraform validation.
+3. Pushes to `main` or `master` build and push the Docker image to ECR.
+4. ECS Fargate pulls the new `latest` image after a forced service deployment.
+5. S3 receives static assets.
+6. The workflow runs an ALB health-check smoke test.
 
-After `terraform apply`, push the project to the CodeCommit clone URL from `terraform output`.
+After `terraform apply`, add `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` as GitHub repository secrets, then push to `main` or `master`.
 
 ### Jenkins On AWS
 
@@ -273,9 +263,24 @@ Terraform also creates a Jenkins server on EC2:
 - Jenkins UI is restricted to `jenkins_admin_cidr`.
 - SSH is not opened; use AWS Systems Manager Session Manager for instance access.
 
-### Optional GitHub Actions
+### GitHub Actions Configuration
 
-`.github/workflows/deploy.yml` remains available if you also want to deploy from GitHub, but the primary project workflow is AWS CodeCommit, CodePipeline, and CodeBuild.
+The deployment workflow is defined in `.github/workflows/deploy.yml`.
+
+AWS credentials must be entered in GitHub repository secrets, not in this repository:
+
+```text
+GitHub repository -> Settings -> Secrets and variables -> Actions -> New repository secret
+```
+
+Required secrets:
+
+```text
+AWS_ACCESS_KEY_ID
+AWS_SECRET_ACCESS_KEY
+```
+
+The workflow uses these secrets to authenticate to AWS, push Docker images to ECR, and deploy the ECS Fargate service.
 
 ---
 

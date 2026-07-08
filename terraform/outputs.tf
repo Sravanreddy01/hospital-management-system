@@ -26,13 +26,13 @@ output "alb_zone_id" {
 }
 
 output "rds_cluster_endpoint" {
-  description = "RDS cluster endpoint"
-  value       = aws_rds_cluster.hospital_db.endpoint
+  description = "RDS instance endpoint"
+  value       = aws_db_instance.hospital_db.endpoint
 }
 
 output "rds_cluster_reader_endpoint" {
-  description = "RDS cluster reader endpoint"
-  value       = aws_rds_cluster.hospital_db.reader_endpoint
+  description = "RDS instance endpoint (same as primary for single instance)"
+  value       = aws_db_instance.hospital_db.endpoint
 }
 
 output "ecs_cluster_id" {
@@ -47,7 +47,7 @@ output "ecs_service_name" {
 
 output "ecr_repository_url" {
   description = "ECR repository URL"
-  value       = aws_ecr_repository.hospital_ecr.repository_url
+  value       = data.aws_ecr_repository.hospital_ecr.repository_url
 }
 
 output "cloudwatch_log_group_name" {
@@ -70,30 +70,33 @@ output "security_group_database_id" {
   value       = aws_security_group.database_sg.id
 }
 
-output "cloudfront_distribution_id" {
-  description = "CloudFront distribution ID"
-  value       = aws_cloudfront_distribution.hospital_cdn.id
-}
-
-output "cloudfront_domain_name" {
-  description = "CloudFront distribution domain name"
-  value       = aws_cloudfront_distribution.hospital_cdn.domain_name
-}
+# Commented out - CloudFront resources disabled
+# output "cloudfront_distribution_id" {
+#   description = "CloudFront distribution ID"
+#   value       = aws_cloudfront_distribution.hospital_cdn.id
+# }
+#
+# output "cloudfront_domain_name" {
+#   description = "CloudFront distribution domain name"
+#   value       = aws_cloudfront_distribution.hospital_cdn.domain_name
+# }
 
 output "s3_bucket_name" {
   description = "S3 bucket name for static assets"
   value       = aws_s3_bucket.static_assets.id
 }
 
-output "route53_zone_id" {
-  description = "Route 53 hosted zone ID"
-  value       = aws_route53_zone.hospital_zone.id
-}
+# Commented out - Route 53 resources disabled
+# output "route53_zone_id" {
+#   description = "Route 53 hosted zone ID"
+#   value       = aws_route53_zone.hospital_zone.id
+# }
 
-output "waf_web_acl_arn" {
-  description = "WAF Web ACL ARN"
-  value       = aws_wafv2_web_acl.hospital_waf.arn
-}
+# Commented out - WAF resources disabled
+# output "waf_web_acl_arn" {
+#   description = "WAF Web ACL ARN"
+#   value       = aws_wafv2_web_acl.hospital_waf.arn
+# }
 
 output "jenkins_url" {
   description = "Jenkins URL when the AWS Jenkins server is enabled"
@@ -125,10 +128,11 @@ output "security_logs_bucket_name" {
   value       = aws_s3_bucket.security_logs.id
 }
 
-output "guardduty_detector_id" {
-  description = "GuardDuty detector ID"
-  value       = aws_guardduty_detector.hospital_guardduty.id
-}
+# Commented out - GuardDuty resources disabled
+# output "guardduty_detector_id" {
+#   description = "GuardDuty detector ID"
+#   value       = aws_guardduty_detector.hospital_guardduty.id
+# }
 
 output "aws_config_recorder_name" {
   description = "AWS Config recorder name"

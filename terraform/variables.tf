@@ -156,13 +156,13 @@ variable "jenkins_admin_password" {
 }
 
 variable "codecommit_repository_name" {
-  description = "AWS CodeCommit repository name for source control"
+  description = "AWS CodeCommit repository name"
   type        = string
   default     = "hospital-management-system"
 }
 
 variable "codecommit_branch" {
-  description = "CodeCommit branch that triggers the AWS-native CI/CD pipeline"
+  description = "AWS CodeCommit branch name"
   type        = string
   default     = "master"
 }

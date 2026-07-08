@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% block title %}Staff Dashboard - Hospital Management System{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="mb-1">
+                <i class="fas fa-briefcase-medical me-2 text-primary"></i>
+                Staff Dashboard
+            </h1>
+            <p class="lead text-muted">Welcome, {{ current_user.first_name }} {{ current_user.last_name }} &mdash; Front Desk</p>
+        </div>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="row mb-4">
+        <div class="col-md-4 mb-4">
+            <div class="card stats-card bg-blue h-100">
+                <div class="card-body text-center py-4">
+                    <i class="fas fa-calendar-day fa-3x mb-3"></i>
+                    <h2 class="fw-bold">{{ today_appointments|length }}</h2>
+                    <p class="mb-0 fw-semibold">Today's Appointments</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="card stats-card bg-green h-100">
+                <div class="card-body text-center py-4">
+                    <i class="fas fa-user-injured fa-3x mb-3"></i>
+                    <h2 class="fw-bold">{{ total_patients }}</h2>
+                    <p class="mb-0 fw-semibold">Total Patients</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="card stats-card bg-orange h-100">
+                <div class="card-body text-center py-4">
+                    <i class="fas fa-clock fa-3x mb-3"></i>
+                    <h2 class="fw-bold">{{ pending_appointments }}</h2>
+                    <p class="mb-0 fw-semibold">Pending Approvals</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="mb-0"><i class="fas fa-bolt me-2 text-warning"></i>Quick Actions</h3>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <a href="{{ url_for('staff.patients') }}" class="btn btn-primary w-100 py-3">
+                                <i class="fas fa-user-injured fa-2x d-block mb-2"></i>
+                                View Patient Records
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <a href="{{ url_for('staff.appointments') }}" class="btn btn-success w-100 py-3">
+                                <i class="fas fa-calendar-check fa-2x d-block mb-2"></i>
+                                Manage Appointments
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <a href="{{ url_for('staff.doctors') }}" class="btn btn-info w-100 py-3">
+                                <i class="fas fa-user-md fa-2x d-block mb-2"></i>
+                                View Doctors
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <a href="{{ url_for('auth.logout') }}" class="btn btn-outline-danger w-100 py-3">
+                                <i class="fas fa-sign-out-alt fa-2x d-block mb-2"></i>
+                                Logout
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Today's Schedule -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h3 class="mb-0"><i class="fas fa-calendar-alt me-2 text-primary"></i>Today's Schedule</h3>
+                    <a href="{{ url_for('staff.appointments') }}" class="btn btn-primary btn-sm">View All</a>
+                </div>
+                <div class="card-body">
+                    {% if today_appointments %}
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Time</th>
+                                        <th>Patient</th>
+                                        <th>Doctor</th>
+                                        <th>Department</th>
+                                        <th>Status</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for appt in today_appointments %}
+                                    <tr>
+                                        <td><strong>{{ appt.appointment_time.strftime('%H:%M') }}</strong></td>
+                                        <td>
+                                            <a href="{{ url_for('staff.view_patient', patient_id=appt.patient_id) }}" class="text-decoration-none">
+                                                {{ appt.patient.user.first_name }} {{ appt.patient.user.last_name }}
+                                            </a>
+                                        </td>
+                                        <td>Dr. {{ appt.doctor.user.first_name }} {{ appt.doctor.user.last_name }}</td>
+                                        <td>{{ appt.department.name }}</td>
+                                        <td>
+                                            <span class="badge badge-{{ appt.status }}">{{ appt.status | title }}</span>
+                                        </td>
+                                        <td>
+                                            <a href="{{ url_for('staff.view_patient', patient_id=appt.patient_id) }}" class="btn btn-sm btn-outline-primary">
+                                                <i class="fas fa-eye me-1"></i>View Patient
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-calendar-times fa-3x text-muted mb-3"></i>
+                            <p class="text-muted">No appointments scheduled for today.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

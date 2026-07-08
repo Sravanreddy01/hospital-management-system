@@ -63,6 +63,8 @@
                     <li><a class="dropdown-item" href="{{ url_for('patient.profile') }}"><i class="fas fa-user-circle me-2"></i>My Profile</a></li>
                 {% elif current_user.role.name == 'doctor' %}
                     <li><a class="dropdown-item" href="{{ url_for('doctor.dashboard') }}"><i class="fas fa-stethoscope me-2"></i>Dashboard</a></li>
+                {% elif current_user.role.name == 'staff' %}
+                    <li><a class="dropdown-item" href="{{ url_for('staff.dashboard') }}"><i class="fas fa-briefcase-medical me-2"></i>Staff Dashboard</a></li>
                 {% elif current_user.role.name == 'admin' %}
                     <li><a class="dropdown-item" href="{{ url_for('admin.settings') }}"><i class="fas fa-cog me-2"></i>Settings</a></li>
                 {% endif %}

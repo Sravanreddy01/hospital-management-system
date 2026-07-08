@@ -12,12 +12,23 @@ from app.utils.decorators import doctor_required
 doctor_bp = Blueprint('doctor', __name__)
 
 
+from app.services.appointment_service import AppointmentService
+from app.models import Patient, Appointment
+
 @doctor_bp.route('/dashboard')
 @login_required
 @doctor_required
 def dashboard():
     """Doctor dashboard overview."""
-    return render_template('doctor/dashboard.html', title='Doctor Dashboard')
+    todays_appointments = AppointmentService.get_today_for_doctor(current_user.doctor.id)
+    # Get distinct patients from upcoming appointments
+    upcoming_appts = Appointment.query.filter(
+        Appointment.doctor_id == current_user.doctor.id,
+        Appointment.status == 'scheduled'
+    ).all()
+    my_patients = list({appt.patient for appt in upcoming_appts})
+    
+    return render_template('doctor/dashboard.html', title='Doctor Dashboard', appointments=todays_appointments, patients=my_patients)
 
 
 @doctor_bp.route('/appointments')

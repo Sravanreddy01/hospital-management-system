@@ -1,105 +1,115 @@
 {% extends "base.html" %}
 
-{% block title %}Contact Us - Hospital Management System{% endblock %}
+{% block title %}Contact Us - MediCare Plus{% endblock %}
 
 {% block content %}
-<div class="container py-5">
-    <div class="row">
+<!-- Contact Hero -->
+<div class="bg-primary-dark text-white py-5 mb-5" style="background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 100%); margin-top: -24px;">
+    <div class="container py-5 text-center">
+        <h1 class="display-4 fw-bold mb-3">Contact Us</h1>
+        <p class="lead mb-0 px-md-5 mx-md-5 text-white-50">We're here to help you with any questions, concerns, or medical inquiries.</p>
+    </div>
+</div>
+
+<div class="container pb-5">
+    <!-- Breadcrumb -->
+    <div class="row mb-5">
         <div class="col-12">
             <nav aria-label="breadcrumb">
-                <ol class="breadcrumb">
-                    <li class="breadcrumb-item"><a href="{{ url_for('public.index') }}">Home</a></li>
+                <ol class="breadcrumb bg-white p-3 rounded-pill shadow-sm d-inline-flex">
+                    <li class="breadcrumb-item"><a href="{{ url_for('public.index') }}" class="text-decoration-none text-primary"><i class="fas fa-home me-1"></i>Home</a></li>
                     <li class="breadcrumb-item active" aria-current="page">Contact Us</li>
                 </ol>
             </nav>
         </div>
     </div>
     
-    <div class="row mb-5">
-        <div class="col-12 text-center">
-            <h1 class="display-4 fw-bold mb-4">Contact Us</h1>
-            <p class="lead">We're here to help you with any questions or concerns</p>
-        </div>
-    </div>
-    
-    <div class="row">
-        <div class="col-lg-6 mb-4">
-            <div class="card h-100">
-                <div class="card-header">
-                    <h3 class="mb-0">Get in Touch</h3>
-                </div>
-                <div class="card-body">
-                    <form method="POST" class="needs-validation" novalidate>
-                        <div class="mb-3">
-                            <label for="name" class="form-label">Full Name</label>
-                            <input type="text" class="form-control" id="name" name="name" required>
-                            <div class="invalid-feedback">Please enter your name.</div>
-                        </div>
-                        
-                        <div class="mb-3">
-                            <label for="email" class="form-label">Email Address</label>
-                            <input type="email" class="form-control" id="email" name="email" required>
-                            <div class="invalid-feedback">Please enter a valid email address.</div>
-                        </div>
-                        
-                        <div class="mb-3">
-                            <label for="subject" class="form-label">Subject</label>
-                            <input type="text" class="form-control" id="subject" name="subject" required>
-                            <div class="invalid-feedback">Please enter a subject.</div>
-                        </div>
-                        
-                        <div class="mb-3">
-                            <label for="message" class="form-label">Message</label>
-                            <textarea class="form-control" id="message" name="message" rows="5" required></textarea>
-                            <div class="invalid-feedback">Please enter your message.</div>
-                        </div>
-                        
-                        <button type="submit" class="btn btn-primary">Send Message</button>
-                    </form>
-                </div>
+    <div class="row g-5">
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-lg h-100 p-4 p-md-5">
+                <h3 class="fw-bold mb-4 text-primary">Get in Touch</h3>
+                <form method="POST" class="needs-validation" novalidate>
+                    <div class="mb-4">
+                        <label for="name" class="form-label fw-semibold text-muted small text-uppercase">Full Name</label>
+                        <input type="text" class="form-control form-control-lg bg-light" id="name" name="name" placeholder="John Doe" required>
+                        <div class="invalid-feedback">Please enter your name.</div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label for="email" class="form-label fw-semibold text-muted small text-uppercase">Email Address</label>
+                        <input type="email" class="form-control form-control-lg bg-light" id="email" name="email" placeholder="john@example.com" required>
+                        <div class="invalid-feedback">Please enter a valid email address.</div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label for="subject" class="form-label fw-semibold text-muted small text-uppercase">Subject</label>
+                        <input type="text" class="form-control form-control-lg bg-light" id="subject" name="subject" placeholder="How can we help?" required>
+                        <div class="invalid-feedback">Please enter a subject.</div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label for="message" class="form-label fw-semibold text-muted small text-uppercase">Message</label>
+                        <textarea class="form-control form-control-lg bg-light" id="message" name="message" rows="5" placeholder="Type your message here..." required></textarea>
+                        <div class="invalid-feedback">Please enter your message.</div>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary btn-lg w-100 shadow-md">Send Message <i class="fas fa-paper-plane ms-2"></i></button>
+                </form>
             </div>
         </div>
         
-        <div class="col-lg-6 mb-4">
-            <div class="card h-100">
-                <div class="card-header">
-                    <h3 class="mb-0">Contact Information</h3>
-                </div>
-                <div class="card-body">
-                    <div class="mb-4">
-                        <h5><i class="fas fa-map-marker-alt me-2 text-primary"></i>Address</h5>
-                        <p class="ms-4 mb-0">123 Medical Drive</p>
-                        <p class="ms-4">Healthcare City, HC 12345</p>
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-md h-100 bg-white overflow-hidden rounded-4">
+                <div class="p-5">
+                    <h3 class="fw-bold mb-5 text-primary">Contact Information</h3>
+                    
+                    <div class="d-flex mb-4">
+                        <div class="bg-primary-light text-white rounded-circle d-flex align-items-center justify-content-center me-4 shadow-sm flex-shrink-0" style="width: 50px; height: 50px;">
+                            <i class="fas fa-map-marker-alt fs-5"></i>
+                        </div>
+                        <div>
+                            <h5 class="fw-bold mb-1">Address</h5>
+                            <p class="text-muted mb-0">123 Medical Innovation Drive<br>Healthcare City, HC 12345</p>
+                        </div>
                     </div>
                     
-                    <div class="mb-4">
-                        <h5><i class="fas fa-phone me-2 text-primary"></i>Phone Numbers</h5>
-                        <p class="ms-4 mb-0">Main: (123) 456-7890</p>
-                        <p class="ms-4 mb-0">Emergency: (123) 456-7891</p>
-                        <p class="ms-4">Fax: (123) 456-7892</p>
+                    <div class="d-flex mb-4">
+                        <div class="bg-primary-light text-white rounded-circle d-flex align-items-center justify-content-center me-4 shadow-sm flex-shrink-0" style="width: 50px; height: 50px;">
+                            <i class="fas fa-phone fs-5"></i>
+                        </div>
+                        <div>
+                            <h5 class="fw-bold mb-1">Phone Numbers</h5>
+                            <p class="text-muted mb-0">Main: (123) 456-7890<br>Emergency: (123) 456-7891<br>Fax: (123) 456-7892</p>
+                        </div>
                     </div>
                     
-                    <div class="mb-4">
-                        <h5><i class="fas fa-envelope me-2 text-primary"></i>Email</h5>
-                        <p class="ms-4 mb-0">General Inquiries: info@hospital.com</p>
-                        <p class="ms-4">Appointments: appointments@hospital.com</p>
-                        <p class="ms-4">Billing: billing@hospital.com</p>
+                    <div class="d-flex mb-4">
+                        <div class="bg-primary-light text-white rounded-circle d-flex align-items-center justify-content-center me-4 shadow-sm flex-shrink-0" style="width: 50px; height: 50px;">
+                            <i class="fas fa-envelope fs-5"></i>
+                        </div>
+                        <div>
+                            <h5 class="fw-bold mb-1">Email</h5>
+                            <p class="text-muted mb-0">General: info@medicareplus.com<br>Appointments: appointments@medicareplus.com</p>
+                        </div>
                     </div>
                     
-                    <div class="mb-4">
-                        <h5><i class="fas fa-clock me-2 text-primary"></i>Hours</h5>
-                        <p class="ms-4 mb-0">Monday-Friday: 8:00 AM - 8:00 PM</p>
-                        <p class="ms-4 mb-0">Saturday: 9:00 AM - 5:00 PM</p>
-                        <p class="ms-4">Sunday: 10:00 AM - 2:00 PM</p>
+                    <div class="d-flex mb-5">
+                        <div class="bg-primary-light text-white rounded-circle d-flex align-items-center justify-content-center me-4 shadow-sm flex-shrink-0" style="width: 50px; height: 50px;">
+                            <i class="fas fa-clock fs-5"></i>
+                        </div>
+                        <div>
+                            <h5 class="fw-bold mb-1">Hours</h5>
+                            <p class="text-muted mb-0">Mon-Fri: 8:00 AM - 8:00 PM<br>Sat: 9:00 AM - 5:00 PM<br>Sun: 10:00 AM - 2:00 PM</p>
+                        </div>
                     </div>
                     
                     <div>
-                        <h5><i class="fas fa-share-alt me-2 text-primary"></i>Follow Us</h5>
-                        <div class="ms-4">
-                            <a href="#" class="btn btn-primary btn-sm me-2"><i class="fab fa-facebook-f"></i></a>
-                            <a href="#" class="btn btn-info btn-sm me-2"><i class="fab fa-twitter"></i></a>
-                            <a href="#" class="btn btn-danger btn-sm me-2"><i class="fab fa-instagram"></i></a>
-                            <a href="#" class="btn btn-primary btn-sm"><i class="fab fa-linkedin-in"></i></a>
+                        <h5 class="fw-bold mb-3">Connect With Us</h5>
+                        <div class="d-flex gap-2">
+                            <a href="#" class="btn btn-outline-primary rounded-circle" style="width: 45px; height: 45px; display: flex; align-items: center; justify-content: center;"><i class="fab fa-facebook-f"></i></a>
+                            <a href="#" class="btn btn-outline-info rounded-circle" style="width: 45px; height: 45px; display: flex; align-items: center; justify-content: center;"><i class="fab fa-twitter"></i></a>
+                            <a href="#" class="btn btn-outline-danger rounded-circle" style="width: 45px; height: 45px; display: flex; align-items: center; justify-content: center;"><i class="fab fa-instagram"></i></a>
+                            <a href="#" class="btn btn-outline-primary rounded-circle" style="width: 45px; height: 45px; display: flex; align-items: center; justify-content: center;"><i class="fab fa-linkedin-in"></i></a>
                         </div>
                     </div>
                 </div>
@@ -109,14 +119,9 @@
     
     <div class="row mt-5">
         <div class="col-12">
-            <div class="card">
-                <div class="card-header">
-                    <h3 class="mb-0">Find Us</h3>
-                </div>
-                <div class="card-body">
-                    <div class="ratio ratio-16x9">
-                        <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3022.184133404672!2d-73.987574924523!3d40.758028871388!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x89c25855c6480299%3A0x55194ec5a1ae072e!2sTimes%20Square!5e0!3m2!1sen!2sus!4v1620000000000!5m2!1sen!2sus" allowfullscreen="" loading="lazy"></iframe>
-                    </div>
+            <div class="card border-0 shadow-lg rounded-4 overflow-hidden">
+                <div class="ratio ratio-21x9">
+                    <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3022.184133404672!2d-73.987574924523!3d40.758028871388!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x89c25855c6480299%3A0x55194ec5a1ae072e!2sTimes%20Square!5e0!3m2!1sen!2sus!4v1620000000000!5m2!1sen!2sus" allowfullscreen="" loading="lazy" style="border: 0;"></iframe>
                 </div>
             </div>
         </div>

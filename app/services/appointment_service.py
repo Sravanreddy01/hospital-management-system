@@ -8,38 +8,75 @@ NOTE: Full implementation in Phase 3.
 """
 
 
+from app.extensions import db
+from app.models import Appointment, Doctor
+from datetime import datetime, date
+import uuid
+
 class AppointmentService:
     """
     Handles all appointment-related business logic.
-
-    Responsibilities:
-    - Book new appointments with conflict detection
-    - Reschedule and cancel existing appointments
-    - Send automated reminders
-    - Provide calendar data for doctors and patients
     """
 
     @staticmethod
-    def book(patient_id: int, doctor_id: int, date, time, reason: str):
+    def book(patient_id: int, doctor_id: int, appt_date, time, reason: str):
         """Create a new appointment after checking availability."""
-        raise NotImplementedError("AppointmentService.book – Phase 3")
+        doctor = Doctor.query.get(doctor_id)
+        if not doctor:
+            raise ValueError("Doctor not found")
+            
+        appointment = Appointment(
+            appointment_number=f"APT-{str(uuid.uuid4())[:8].upper()}",
+            appointment_date=appt_date,
+            appointment_time=time,
+            patient_id=patient_id,
+            doctor_id=doctor_id,
+            department_id=doctor.department_id,
+            reason=reason,
+            status='scheduled'
+        )
+        db.session.add(appointment)
+        db.session.commit()
+        return appointment
 
     @staticmethod
     def cancel(appointment_id: int, reason: str = None):
         """Cancel an appointment and trigger notifications."""
-        raise NotImplementedError("AppointmentService.cancel – Phase 3")
+        appt = Appointment.query.get(appointment_id)
+        if appt:
+            appt.status = 'cancelled'
+            appt.notes = f"Cancelled. Reason: {reason}" if reason else "Cancelled."
+            db.session.commit()
+            return True
+        return False
 
     @staticmethod
     def reschedule(appointment_id: int, new_date, new_time):
         """Reschedule an appointment to a new date/time slot."""
-        raise NotImplementedError("AppointmentService.reschedule – Phase 3")
+        appt = Appointment.query.get(appointment_id)
+        if appt:
+            appt.appointment_date = new_date
+            appt.appointment_time = new_time
+            db.session.commit()
+            return True
+        return False
 
     @staticmethod
     def get_upcoming_for_patient(patient_id: int) -> list:
         """Return all upcoming appointments for a patient."""
-        raise NotImplementedError("AppointmentService.get_upcoming_for_patient – Phase 3")
+        today = date.today()
+        return Appointment.query.filter(
+            Appointment.patient_id == patient_id,
+            Appointment.appointment_date >= today,
+            Appointment.status == 'scheduled'
+        ).order_by(Appointment.appointment_date, Appointment.appointment_time).all()
 
     @staticmethod
     def get_today_for_doctor(doctor_id: int) -> list:
         """Return today's appointments for a doctor."""
-        raise NotImplementedError("AppointmentService.get_today_for_doctor – Phase 3")
+        today = date.today()
+        return Appointment.query.filter(
+            Appointment.doctor_id == doctor_id,
+            Appointment.appointment_date == today,
+            Appointment.status == 'scheduled'
+        ).order_by(Appointment.appointment_time).all()

@@ -76,9 +76,74 @@ def create_app(config_name='development'):
     setup_logging(app)
     setup_security_headers(app)
     
-    # Create tables
+    # Create tables and seed data
     with app.app_context():
         db.create_all()
+        
+        from app.models import Role, User, Staff
+        
+        # Seed Roles
+        for role_name in ['admin', 'staff', 'doctor', 'patient']:
+            if not Role.query.filter_by(name=role_name).first():
+                db.session.add(Role(name=role_name, description=f"{role_name.capitalize()} Role"))
+        db.session.commit()
+        
+        # Seed Admin User
+        admin_role = Role.query.filter_by(name='admin').first()
+        if not User.query.filter_by(email='admin@hospital.com').first():
+            admin_user = User(
+                username='admin',
+                email='admin@hospital.com',
+                first_name='System',
+                last_name='Admin',
+                role_id=admin_role.id
+            )
+            admin_user.set_password('AdminPassword123!')
+            admin_user.is_verified = True
+            admin_user.is_active = True
+            db.session.add(admin_user)
+            db.session.commit()
+        else:
+            # Ensure existing admin is active and verified
+            existing_admin = User.query.filter_by(email='admin@hospital.com').first()
+            existing_admin.is_verified = True
+            existing_admin.is_active = True
+            db.session.commit()
+
+        # Seed Staff User
+        staff_role = Role.query.filter_by(name='staff').first()
+        if not User.query.filter_by(email='staff@hospital.com').first():
+            staff_user = User(
+                username='staff',
+                email='staff@hospital.com',
+                first_name='Front',
+                last_name='Desk',
+                role_id=staff_role.id
+            )
+            staff_user.set_password('StaffPassword123!')
+            staff_user.is_verified = True
+            staff_user.is_active = True
+            db.session.add(staff_user)
+            db.session.commit()
+
+            # Create corresponding Staff record
+            from datetime import date as _date
+            staff_record = Staff(
+                employee_id='EMP-001',
+                user_id=staff_user.id,
+                first_name='Front',
+                last_name='Desk',
+                position='Receptionist',
+                hire_date=_date.today()
+            )
+            db.session.add(staff_record)
+            db.session.commit()
+        else:
+            # Ensure existing staff is active and verified
+            existing_staff = User.query.filter_by(email='staff@hospital.com').first()
+            existing_staff.is_verified = True
+            existing_staff.is_active = True
+            db.session.commit()
     
     return app
 
@@ -87,7 +152,7 @@ def register_blueprints(app):
     """Register all application blueprints"""
     
     from app.routes import (
-        public_bp, auth_bp, patient_bp, doctor_bp, admin_bp,
+        public_bp, auth_bp, patient_bp, doctor_bp, admin_bp, staff_bp,
         appointment_bp, medical_record_bp, billing_bp, lab_bp, pharmacy_bp, reports_bp
     )
     
@@ -96,6 +161,7 @@ def register_blueprints(app):
     app.register_blueprint(patient_bp, url_prefix='/patient')
     app.register_blueprint(doctor_bp, url_prefix='/doctor')
     app.register_blueprint(admin_bp, url_prefix='/admin')
+    app.register_blueprint(staff_bp, url_prefix='/staff')
     app.register_blueprint(appointment_bp, url_prefix='/appointment')
     app.register_blueprint(medical_record_bp, url_prefix='/medical-record')
     app.register_blueprint(billing_bp, url_prefix='/billing')

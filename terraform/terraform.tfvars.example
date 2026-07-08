@@ -37,7 +37,3 @@ jenkins_instance_type = "t3.micro"
 jenkins_admin_cidr = "203.0.113.10/32" # Replace with your public IP, for example 49.36.10.20/32
 jenkins_admin_user = "admin"
 jenkins_admin_password = "replace-with-a-strong-password"
-
-# AWS-hosted source repository for the AWS-native CodeBuild path
-codecommit_repository_name = "hospital-management-system"
-codecommit_branch = "master"

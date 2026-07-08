@@ -64,7 +64,8 @@ def doctors():
 @admin_required
 def manage_doctors():
     """Manage all doctors."""
-    return render_template('admin/generic.html', title='Manage Doctors', description='Doctor management module.')
+    doctors_list = Doctor.query.all()
+    return render_template('admin/users.html', title='Manage Doctors', users=[d.user for d in doctors_list])
 
 
 @admin_bp.route('/patients')
@@ -80,7 +81,8 @@ def patients():
 @admin_required
 def manage_patients():
     """Manage all patients."""
-    return render_template('admin/generic.html', title='Manage Patients', description='Patient management module.')
+    patients_list = Patient.query.all()
+    return render_template('admin/users.html', title='Manage Patients', users=[p.user for p in patients_list])
 
 
 @admin_bp.route('/users/<int:id>')
@@ -97,7 +99,9 @@ def view_user(id):
 @admin_required
 def manage_staff():
     """Manage all hospital staff."""
-    return render_template('admin/generic.html', title='Manage Staff', description='Staff management module.')
+    from app.models import Staff
+    staff_list = Staff.query.all()
+    return render_template('admin/users.html', title='Manage Staff', users=[s.user for s in staff_list])
 
 
 @admin_bp.route('/departments')
@@ -113,7 +117,8 @@ def departments():
 @admin_required
 def appointments():
     """Admin view of all appointments."""
-    return render_template('admin/generic.html', title='All Appointments', description='Appointment oversight module.')
+    all_appointments = Appointment.query.order_by(Appointment.appointment_date.desc(), Appointment.appointment_time.desc()).all()
+    return render_template('admin/appointments.html', title='All Appointments', appointments=all_appointments)
 
 
 @admin_bp.route('/billing')

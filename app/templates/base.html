@@ -18,10 +18,10 @@
 </head>
 <body>
     <!-- Navigation Bar -->
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <nav class="navbar navbar-expand-lg sticky-top">
         <div class="container">
             <a class="navbar-brand" href="{{ url_for('public.index') }}">
-                <i class="fas fa-hospital me-2"></i>Hospital Management System
+                <i class="fas fa-hospital-user me-2"></i>MediCare Plus
             </a>
             
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
@@ -31,46 +31,49 @@
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav me-auto">
                     <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('public.index') }}">Home</a>
+                        <a class="nav-link" href="{{ url_for('public.index') }}"><i class="fas fa-home me-1"></i> Home</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('public.about') }}">About</a>
+                        <a class="nav-link" href="{{ url_for('public.about') }}"><i class="fas fa-info-circle me-1"></i> About Us</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('public.contact') }}">Contact</a>
+                        <a class="nav-link" href="{{ url_for('public.contact') }}"><i class="fas fa-envelope me-1"></i> Contact</a>
                     </li>
                 </ul>
                 
-                <ul class="navbar-nav">
+                <ul class="navbar-nav align-items-center">
                     {% if current_user.is_authenticated %}
                         <li class="nav-item dropdown">
-                            <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown">
-                                <i class="fas fa-user-circle me-1"></i>{{ current_user.first_name }}
+                            <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown">
+                                <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-2" style="width: 32px; height: 32px;">
+                                    {{ current_user.first_name[0] }}
+                                </div>
+                                {{ current_user.first_name }}
                             </a>
-                            <ul class="dropdown-menu">
+                            <ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-2">
                                 {% if current_user.is_patient() %}
-                                    <li><a class="dropdown-item" href="{{ url_for('patient.dashboard') }}">Dashboard</a></li>
-                                    <li><a class="dropdown-item" href="{{ url_for('patient.appointments') }}">Appointments</a></li>
-                                    <li><a class="dropdown-item" href="{{ url_for('patient.medical_records') }}">Medical Records</a></li>
+                                    <li><a class="dropdown-item" href="{{ url_for('patient.dashboard') }}"><i class="fas fa-columns text-primary me-2"></i> Dashboard</a></li>
+                                    <li><a class="dropdown-item" href="{{ url_for('patient.appointments') }}"><i class="fas fa-calendar-check text-warning me-2"></i> Appointments</a></li>
+                                    <li><a class="dropdown-item" href="{{ url_for('patient.medical_records') }}"><i class="fas fa-notes-medical text-success me-2"></i> Medical Records</a></li>
                                 {% elif current_user.is_doctor() %}
-                                    <li><a class="dropdown-item" href="{{ url_for('doctor.dashboard') }}">Dashboard</a></li>
-                                    <li><a class="dropdown-item" href="{{ url_for('doctor.appointments') }}">Appointments</a></li>
-                                    <li><a class="dropdown-item" href="{{ url_for('doctor.patients') }}">Patients</a></li>
+                                    <li><a class="dropdown-item" href="{{ url_for('doctor.dashboard') }}"><i class="fas fa-columns text-primary me-2"></i> Dashboard</a></li>
+                                    <li><a class="dropdown-item" href="{{ url_for('doctor.appointments') }}"><i class="fas fa-calendar-check text-warning me-2"></i> Appointments</a></li>
+                                    <li><a class="dropdown-item" href="{{ url_for('doctor.patients') }}"><i class="fas fa-users text-info me-2"></i> Patients</a></li>
                                 {% elif current_user.is_admin() %}
-                                    <li><a class="dropdown-item" href="{{ url_for('admin.dashboard') }}">Dashboard</a></li>
-                                    <li><a class="dropdown-item" href="{{ url_for('admin.users') }}">User Management</a></li>
-                                    <li><a class="dropdown-item" href="{{ url_for('admin.analytics') }}">Analytics</a></li>
+                                    <li><a class="dropdown-item" href="{{ url_for('admin.dashboard') }}"><i class="fas fa-columns text-primary me-2"></i> Dashboard</a></li>
+                                    <li><a class="dropdown-item" href="{{ url_for('admin.users') }}"><i class="fas fa-users-cog text-info me-2"></i> User Management</a></li>
+                                    <li><a class="dropdown-item" href="{{ url_for('admin.analytics') }}"><i class="fas fa-chart-line text-success me-2"></i> Analytics</a></li>
                                 {% endif %}
                                 <li><hr class="dropdown-divider"></li>
-                                <li><a class="dropdown-item" href="{{ url_for('auth.logout') }}">Logout</a></li>
+                                <li><a class="dropdown-item text-danger" href="{{ url_for('auth.logout') }}"><i class="fas fa-sign-out-alt me-2"></i> Logout</a></li>
                             </ul>
                         </li>
                     {% else %}
-                        <li class="nav-item">
-                            <a class="nav-link" href="{{ url_for('auth.login') }}">Login</a>
+                        <li class="nav-item me-2">
+                            <a class="nav-link" href="{{ url_for('auth.login') }}">Log In</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" href="{{ url_for('auth.register') }}">Register</a>
+                            <a class="btn btn-primary" href="{{ url_for('auth.register') }}">Register</a>
                         </li>
                     {% endif %}
                 </ul>
@@ -81,9 +84,10 @@
     <!-- Flash Messages -->
     {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
-            <div class="container mt-3">
+            <div class="position-fixed top-0 end-0 p-3" style="z-index: 1050; margin-top: 70px;">
                 {% for category, message in messages %}
-                    <div class="alert alert-{{ 'danger' if category == 'error' else 'success' if category == 'success' else 'warning' if category == 'warning' else 'info' }} alert-dismissible fade show" role="alert">
+                    <div class="alert alert-{{ 'danger' if category == 'error' else 'success' if category == 'success' else 'warning' if category == 'warning' else 'info' }} alert-dismissible fade show shadow-md" role="alert">
+                        <i class="fas {{ 'fa-exclamation-circle' if category == 'error' else 'fa-check-circle' if category == 'success' else 'fa-info-circle' }} me-2"></i>
                         {{ message }}
                         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                     </div>
@@ -93,38 +97,73 @@
     {% endwith %}
 
     <!-- Main Content -->
-    <main>
+    <main style="min-height: calc(100vh - 400px);">
         {% block content %}{% endblock %}
     </main>
 
     <!-- Footer -->
-    <footer class="bg-light py-4 mt-5">
+    <footer>
         <div class="container">
-            <div class="row">
-                <div class="col-md-6">
-                    <h5>Hospital Management System</h5>
-                    <p class="text-muted">Comprehensive healthcare management solution</p>
+            <div class="row gy-4">
+                <div class="col-lg-4 col-md-6">
+                    <h5 class="d-flex align-items-center">
+                        <i class="fas fa-hospital-user text-primary-light me-2"></i>MediCare Plus
+                    </h5>
+                    <p class="text-white-50 mt-3 mb-4">A comprehensive, state-of-the-art healthcare management system designed to streamline clinical workflows and enhance patient care through advanced technology.</p>
+                    <div class="d-flex gap-3">
+                        <a href="#" class="text-white-50 fs-5"><i class="fab fa-facebook"></i></a>
+                        <a href="#" class="text-white-50 fs-5"><i class="fab fa-twitter"></i></a>
+                        <a href="#" class="text-white-50 fs-5"><i class="fab fa-linkedin"></i></a>
+                        <a href="#" class="text-white-50 fs-5"><i class="fab fa-instagram"></i></a>
+                    </div>
                 </div>
-                <div class="col-md-3">
+                <div class="col-lg-2 col-md-6">
                     <h5>Quick Links</h5>
-                    <ul class="list-unstyled">
-                        <li><a href="{{ url_for('public.index') }}" class="text-decoration-none">Home</a></li>
-                        <li><a href="{{ url_for('public.about') }}" class="text-decoration-none">About</a></li>
-                        <li><a href="{{ url_for('public.contact') }}" class="text-decoration-none">Contact</a></li>
+                    <ul class="list-unstyled mt-3">
+                        <li class="mb-2"><a href="{{ url_for('public.index') }}"><i class="fas fa-chevron-right small me-2 text-primary-light"></i>Home</a></li>
+                        <li class="mb-2"><a href="{{ url_for('public.about') }}"><i class="fas fa-chevron-right small me-2 text-primary-light"></i>About Us</a></li>
+                        <li class="mb-2"><a href="{{ url_for('public.contact') }}"><i class="fas fa-chevron-right small me-2 text-primary-light"></i>Contact</a></li>
+                        <li class="mb-2"><a href="#"><i class="fas fa-chevron-right small me-2 text-primary-light"></i>Careers</a></li>
                     </ul>
                 </div>
-                <div class="col-md-3">
+                <div class="col-lg-2 col-md-6">
+                    <h5>Services</h5>
+                    <ul class="list-unstyled mt-3">
+                        <li class="mb-2"><a href="#"><i class="fas fa-chevron-right small me-2 text-primary-light"></i>Cardiology</a></li>
+                        <li class="mb-2"><a href="#"><i class="fas fa-chevron-right small me-2 text-primary-light"></i>Neurology</a></li>
+                        <li class="mb-2"><a href="#"><i class="fas fa-chevron-right small me-2 text-primary-light"></i>Pediatrics</a></li>
+                        <li class="mb-2"><a href="#"><i class="fas fa-chevron-right small me-2 text-primary-light"></i>Orthopedics</a></li>
+                    </ul>
+                </div>
+                <div class="col-lg-4 col-md-6">
                     <h5>Contact Us</h5>
-                    <address class="text-muted">
-                        <i class="fas fa-map-marker-alt me-2"></i>123 Medical Drive<br>
-                        <i class="fas fa-phone me-2"></i>(123) 456-7890<br>
-                        <i class="fas fa-envelope me-2"></i>info@hospital.com
-                    </address>
+                    <ul class="list-unstyled mt-3 text-white-50">
+                        <li class="mb-3 d-flex">
+                            <i class="fas fa-map-marker-alt mt-1 me-3 text-primary-light"></i>
+                            <div>123 Medical Innovation Drive<br>Healthcare City, HC 12345</div>
+                        </li>
+                        <li class="mb-3 d-flex align-items-center">
+                            <i class="fas fa-phone me-3 text-primary-light"></i>
+                            <span>+1 (800) 123-4567</span>
+                        </li>
+                        <li class="mb-3 d-flex align-items-center">
+                            <i class="fas fa-envelope me-3 text-primary-light"></i>
+                            <span>info@medicareplus.com</span>
+                        </li>
+                    </ul>
                 </div>
             </div>
-            <hr>
-            <div class="text-center text-muted">
-                <p>&copy; 2024 Hospital Management System. All rights reserved.</p>
+            
+            <div class="footer-divider"></div>
+            
+            <div class="row align-items-center">
+                <div class="col-md-6 text-center text-md-start">
+                    <p class="mb-0 text-white-50">&copy; 2024 MediCare Plus Hospital Management System. All rights reserved.</p>
+                </div>
+                <div class="col-md-6 text-center text-md-end mt-3 mt-md-0">
+                    <a href="#" class="text-white-50 me-3 small">Privacy Policy</a>
+                    <a href="#" class="text-white-50 small">Terms of Service</a>
+                </div>
             </div>
         </div>
     </footer>

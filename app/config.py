@@ -23,7 +23,7 @@ class Config:
     
     # Session
     PERMANENT_SESSION_LIFETIME = timedelta(days=7)
-    SESSION_COOKIE_SECURE = True
+    SESSION_COOKIE_SECURE = False
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = 'Lax'
     
@@ -71,9 +71,9 @@ class ProductionConfig(Config):
     DEBUG = False
     TESTING = False
     
-    # Enforce secure settings in production
-    SESSION_COOKIE_SECURE = True
-    PREFERRED_URL_SCHEME = 'https'
+    # Disable secure settings in production for HTTP ALB deployment
+    SESSION_COOKIE_SECURE = False
+    PREFERRED_URL_SCHEME = 'http'
 
 
 # Configuration dictionary

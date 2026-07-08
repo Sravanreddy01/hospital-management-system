@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+
+{% block title %}Patient Details - Staff Portal{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <!-- Back Button -->
+    <div class="mb-4">
+        <a href="{{ url_for('staff.patients') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fas fa-arrow-left me-1"></i>Back to Patients
+        </a>
+    </div>
+
+    <!-- Patient Header -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="row align-items-center">
+                <div class="col-auto">
+                    <div class="avatar-placeholder-lg">
+                        {{ patient.user.first_name[0] | upper }}{{ patient.user.last_name[0] | upper }}
+                    </div>
+                </div>
+                <div class="col">
+                    <h2 class="mb-0">{{ patient.user.first_name }} {{ patient.user.last_name }}</h2>
+                    <p class="text-muted mb-1">
+                        <i class="fas fa-id-card me-1"></i>
+                        MRN: <code>{{ patient.medical_record_number }}</code>
+                    </p>
+                    <div class="d-flex gap-3 flex-wrap">
+                        {% if patient.blood_group %}
+                            <span class="badge bg-danger fs-6"><i class="fas fa-tint me-1"></i>{{ patient.blood_group }}</span>
+                        {% endif %}
+                        {% if patient.user.gender %}
+                            <span class="badge bg-info">{{ patient.user.gender | title }}</span>
+                        {% endif %}
+                        {% if patient.user.date_of_birth %}
+                            <span class="text-muted"><i class="fas fa-birthday-cake me-1"></i>{{ patient.user.date_of_birth.strftime('%d %b %Y') }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="col-auto text-end">
+                    <p class="mb-0"><i class="fas fa-envelope me-1 text-muted"></i>{{ patient.user.email }}</p>
+                    <p class="mb-0"><i class="fas fa-phone me-1 text-muted"></i>{{ patient.user.phone or 'Not provided' }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Appointments -->
+        <div class="col-lg-7 mb-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h3 class="mb-0"><i class="fas fa-calendar-check me-2 text-primary"></i>Appointment History</h3>
+                </div>
+                <div class="card-body p-0">
+                    {% if appointments %}
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Doctor</th>
+                                        <th>Department</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for appt in appointments %}
+                                    <tr>
+                                        <td>
+                                            {{ appt.appointment_date.strftime('%d %b %Y') }}<br>
+                                            <small class="text-muted">{{ appt.appointment_time.strftime('%H:%M') }}</small>
+                                        </td>
+                                        <td>Dr. {{ appt.doctor.user.first_name }} {{ appt.doctor.user.last_name }}</td>
+                                        <td>{{ appt.department.name }}</td>
+                                        <td><span class="badge badge-{{ appt.status }}">{{ appt.status | title }}</span></td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-calendar-times fa-2x text-muted mb-2"></i>
+                            <p class="text-muted">No appointment history found.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Medical Records -->
+        <div class="col-lg-5 mb-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h3 class="mb-0"><i class="fas fa-file-medical me-2 text-success"></i>Medical Records</h3>
+                </div>
+                <div class="card-body p-0">
+                    {% if records %}
+                        <ul class="list-group list-group-flush">
+                            {% for record in records %}
+                            <li class="list-group-item">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <strong>{{ record.diagnosis[:40] }}{% if record.diagnosis|length > 40 %}...{% endif %}</strong>
+                                        <br>
+                                        <small class="text-muted">
+                                            Dr. {{ record.doctor.user.first_name }} {{ record.doctor.user.last_name }}
+                                        </small>
+                                    </div>
+                                    <small class="text-muted">{{ record.created_at.strftime('%d %b %Y') }}</small>
+                                </div>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-file-times fa-2x text-muted mb-2"></i>
+                            <p class="text-muted">No medical records available.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Additional Info -->
+    <div class="card">
+        <div class="card-header">
+            <h3 class="mb-0"><i class="fas fa-info-circle me-2 text-info"></i>Additional Information</h3>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-4">
+                    <p class="mb-1 text-muted small">Address</p>
+                    <p>{{ patient.user.address or 'Not provided' }}</p>
+                </div>
+                <div class="col-md-4">
+                    <p class="mb-1 text-muted small">Emergency Contact</p>
+                    <p>{{ patient.emergency_contact_name or 'Not provided' }}</p>
+                </div>
+                <div class="col-md-4">
+                    <p class="mb-1 text-muted small">Registered On</p>
+                    <p>{{ patient.user.created_at.strftime('%d %b %Y') }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

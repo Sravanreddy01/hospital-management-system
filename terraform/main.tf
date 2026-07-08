@@ -232,20 +232,24 @@ resource "aws_db_subnet_group" "database_subnet_group" {
   }
 }
 
-resource "aws_rds_cluster" "hospital_db" {
-  cluster_identifier      = "${var.project_name}-cluster"
+# RDS MySQL Instance (free tier compatible)
+resource "aws_db_instance" "hospital_db" {
+  identifier             = "${var.project_name}-db"
   engine                 = "mysql"
-  engine_version         = "8.0.mysql_aurora.3.02.0"
-  database_name          = "hospital_db"
-  master_username        = var.db_username
-  master_password        = var.db_password
+  engine_version         = "8.0"
+  instance_class         = "db.t3.micro"
+  allocated_storage      = 20
+  storage_type           = "gp2"
+  db_name                = "hospital_db"
+  username               = var.db_username
+  password               = var.db_password
   db_subnet_group_name   = aws_db_subnet_group.database_subnet_group.name
   vpc_security_group_ids = [aws_security_group.database_sg.id]
-  skip_final_snapshot    = false
-  backup_retention_period = 7
-  preferred_backup_window = "03:00-04:00"
-  storage_encrypted       = true
-  kms_key_id              = aws_kms_key.hospital_key.arn
+  skip_final_snapshot    = true
+  backup_retention_period = 1
+  multi_az               = false
+  publicly_accessible    = false
+  storage_encrypted      = false
 
   tags = {
     Name        = "${var.project_name}-rds-cluster"
@@ -253,15 +257,16 @@ resource "aws_rds_cluster" "hospital_db" {
   }
 }
 
-resource "aws_rds_cluster_instance" "hospital_db_instances" {
-  count              = var.db_instance_count
-  identifier         = "${var.project_name}-db-instance-${count.index + 1}"
-  cluster_identifier = aws_rds_cluster.hospital_db.id
-  instance_class     = var.db_instance_class
-  engine             = aws_rds_cluster.hospital_db.engine
-  engine_version     = aws_rds_cluster.hospital_db.engine_version
-  publicly_accessible = false
-}
+# Commented out - using single RDS instance instead of Aurora cluster
+# resource "aws_rds_cluster_instance" "hospital_db_instances" {
+#   count              = var.db_instance_count
+#   identifier         = "${var.project_name}-db-instance-${count.index + 1}"
+#   cluster_identifier = aws_rds_cluster.hospital_db.id
+#   instance_class     = var.db_instance_class
+#   engine             = aws_rds_cluster.hospital_db.engine
+#   engine_version     = aws_rds_cluster.hospital_db.engine_version
+#   publicly_accessible = false
+# }
 
 # ECS Cluster
 resource "aws_ecs_cluster" "hospital_cluster" {
@@ -284,23 +289,13 @@ resource "aws_codecommit_repository" "hospital_repo" {
   }
 }
 
-# ECR Repository
-resource "aws_ecr_repository" "hospital_ecr" {
-  name                 = var.ecr_repo_name
-  image_tag_mutability = "MUTABLE"
-
-  image_scanning_configuration {
-    scan_on_push = true
-  }
-
-  tags = {
-    Name        = "${var.project_name}-ecr-repo"
-    Environment = var.environment
-  }
+# ECR Repository - Use existing repository
+data "aws_ecr_repository" "hospital_ecr" {
+  name = var.ecr_repo_name
 }
 
 resource "aws_ecr_lifecycle_policy" "hospital_ecr_lifecycle" {
-  repository = aws_ecr_repository.hospital_ecr.name
+  repository = data.aws_ecr_repository.hospital_ecr.name
 
   policy = jsonencode({
     rules = [
@@ -333,7 +328,7 @@ resource "aws_ecs_task_definition" "hospital_task" {
   container_definitions = jsonencode([
     {
       name      = "hospital-web"
-      image     = "${aws_ecr_repository.hospital_ecr.repository_url}:latest"
+      image     = "${data.aws_ecr_repository.hospital_ecr.repository_url}:latest"
       cpu       = var.task_cpu
       memory    = var.task_memory
       essential = true
@@ -350,7 +345,7 @@ resource "aws_ecs_task_definition" "hospital_task" {
         },
         {
           name  = "DATABASE_URL"
-          value = aws_rds_cluster.hospital_db.endpoint
+          value = aws_db_instance.hospital_db.endpoint
         }
       ]
       secrets = [
@@ -829,6 +824,10 @@ resource "aws_codebuild_project" "docker_build" {
     type = "CODEPIPELINE"
   }
 
+  cache {
+    type = "NO_CACHE"
+  }
+
   environment {
     compute_type                = "BUILD_GENERAL1_SMALL"
     image                       = "aws/codebuild/standard:7.0"
@@ -843,7 +842,7 @@ resource "aws_codebuild_project" "docker_build" {
 
     environment_variable {
       name  = "ECR_REPOSITORY"
-      value = aws_ecr_repository.hospital_ecr.name
+      value = data.aws_ecr_repository.hospital_ecr.name
     }
 
     environment_variable {
@@ -1378,16 +1377,18 @@ resource "aws_cloudtrail" "hospital_trail" {
   }
 }
 
-resource "aws_guardduty_detector" "hospital_guardduty" {
-  enable = true
+# Commented out due to free tier subscription requirement
+# resource "aws_guardduty_detector" "hospital_guardduty" {
+#   enable = true
+#
+#   tags = {
+#     Name        = "${var.project_name}-guardduty"
+#     Environment = var.environment
+#   }
+# }
 
-  tags = {
-    Name        = "${var.project_name}-guardduty"
-    Environment = var.environment
-  }
-}
-
-resource "aws_securityhub_account" "hospital_securityhub" {}
+# Commented out due to free tier subscription requirement
+# resource "aws_securityhub_account" "hospital_securityhub" {}
 
 resource "aws_iam_role" "config_role" {
   name = "${var.project_name}-config-role"
@@ -1433,283 +1434,285 @@ resource "aws_config_configuration_recorder_status" "hospital_config" {
   depends_on = [aws_config_delivery_channel.hospital_config]
 }
 
-resource "aws_cloudfront_origin_access_control" "static_assets_oac" {
-  name                              = "${var.project_name}-static-assets-oac"
-  description                       = "CloudFront access control for ${var.project_name} static assets"
-  origin_access_control_origin_type = "s3"
-  signing_behavior                  = "always"
-  signing_protocol                  = "sigv4"
-}
+# CloudFront Origin Access Control - Commented out, requires CloudFront
+# resource "aws_cloudfront_origin_access_control" "static_assets_oac" {
+#   name                              = "${var.project_name}-static-assets-oac"
+#   description                       = "CloudFront access control for ${var.project_name} static assets"
+#   origin_access_control_origin_type = "s3"
+#   signing_behavior                  = "always"
+#   signing_protocol                  = "sigv4"
+# }
 
-resource "aws_s3_bucket_policy" "static_assets_policy" {
-  bucket = aws_s3_bucket.static_assets.id
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Sid       = "AllowCloudFrontAccess"
-        Effect    = "Allow"
-        Principal = {
-          Service = "cloudfront.amazonaws.com"
-        }
-        Action    = "s3:GetObject"
-        Resource  = "${aws_s3_bucket.static_assets.arn}/*"
-        Condition = {
-          StringEquals = {
-            "AWS:SourceArn" = aws_cloudfront_distribution.hospital_cdn.arn
-          }
-        }
-      }
-    ]
-  })
-}
+# S3 Bucket Policy - Commented out CloudFront-specific policy, using public read for now
+# resource "aws_s3_bucket_policy" "static_assets_policy" {
+#   bucket = aws_s3_bucket.static_assets.id
+#   policy = jsonencode({
+#     Version = "2012-10-17"
+#     Statement = [
+#       {
+#         Sid       = "AllowCloudFrontAccess"
+#         Effect    = "Allow"
+#         Principal = {
+#           Service = "cloudfront.amazonaws.com"
+#         }
+#         Action    = "s3:GetObject"
+#         Resource  = "${aws_s3_bucket.static_assets.arn}/*"
+#         Condition = {
+#           StringEquals = {
+#             "AWS:SourceArn" = aws_cloudfront_distribution.hospital_cdn.arn
+#           }
+#         }
+#       }
+#     ]
+#   })
+# }
 
-# ACM Certificate
-resource "aws_acm_certificate" "hospital_cert" {
-  provider          = aws.us_east_1
-  domain_name       = var.domain_name
-  validation_method = "DNS"
+# ACM Certificate - Commented out, requires real domain for DNS validation
+# resource "aws_acm_certificate" "hospital_cert" {
+#   provider          = aws.us_east_1
+#   domain_name       = var.domain_name
+#   validation_method = "DNS"
+#
+#   subject_alternative_names = [
+#     "*.${var.domain_name}"
+#   ]
+#
+#   tags = {
+#     Name        = "${var.project_name}-certificate"
+#     Environment = var.environment
+#   }
+#
+#   lifecycle {
+#     create_before_destroy = true
+#   }
+# }
+#
+# resource "aws_acm_certificate_validation" "hospital_cert_validation" {
+#   provider                = aws.us_east_1
+#   certificate_arn         = aws_acm_certificate.hospital_cert.arn
+#   validation_record_fqdns = [for record in aws_route53_record.cert_validation : record.fqdn]
+# }
 
-  subject_alternative_names = [
-    "*.${var.domain_name}"
-  ]
+# Route 53 Hosted Zone - Commented out, requires real domain name
+# resource "aws_route53_zone" "hospital_zone" {
+#   name = var.domain_name
+#
+#   tags = {
+#     Name        = "${var.project_name}-hosted-zone"
+#     Environment = var.environment
+#   }
+# }
+#
+# resource "aws_route53_record" "cert_validation" {
+#   for_each = {
+#     for dvo in aws_acm_certificate.hospital_cert.domain_validation_options : dvo.domain_name => {
+#       name   = dvo.resource_record_name
+#       record = dvo.resource_record_value
+#       type   = dvo.resource_record_type
+#     }
+#   }
+#
+#   allow_overwrite = true
+#   name            = each.value.name
+#   records         = [each.value.record]
+#   ttl             = 60
+#   type            = each.value.type
+#   zone_id         = aws_route53_zone.hospital_zone.id
+# }
+#
+# resource "aws_route53_record" "hospital_a_record" {
+#   zone_id = aws_route53_zone.hospital_zone.id
+#   name    = var.domain_name
+#   type    = "A"
+#
+#   alias {
+#     name                   = aws_cloudfront_distribution.hospital_cdn.domain_name
+#     zone_id                = aws_cloudfront_distribution.hospital_cdn.hosted_zone_id
+#     evaluate_target_health = true
+#   }
+# }
 
-  tags = {
-    Name        = "${var.project_name}-certificate"
-    Environment = var.environment
-  }
+# CloudFront Distribution - Commented out, requires ACM certificate
+# resource "aws_cloudfront_distribution" "hospital_cdn" {
+#   enabled             = true
+#   is_ipv6_enabled     = true
+#   comment             = "${var.project_name} CDN Distribution"
+#   default_root_object = "index.html"
+#   web_acl_id          = aws_wafv2_web_acl.hospital_waf.arn
+#
+#   origin {
+#     domain_name = aws_lb.hospital_alb.dns_name
+#     origin_id   = "alb-origin"
+#
+#     custom_origin_config {
+#       http_port              = 80
+#       https_port             = 443
+#       origin_protocol_policy = "http-only"
+#       origin_ssl_protocols   = ["TLSv1.2"]
+#     }
+#   }
+#
+#   origin {
+#     domain_name = aws_s3_bucket.static_assets.bucket_regional_domain_name
+#     origin_id   = "s3-origin"
+#     origin_access_control_id = aws_cloudfront_origin_access_control.static_assets_oac.id
+#   }
+#
+#   default_cache_behavior {
+#     allowed_methods  = ["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"]
+#     cached_methods  = ["GET", "HEAD"]
+#     target_origin_id = "alb-origin"
+#
+#     forwarded_values {
+#       query_string = true
+#       headers      = ["Host", "Origin", "Referer", "User-Agent", "CloudFront-Forwarded-Proto"]
+#       cookies {
+#         forward = "all"
+#       }
+#     }
+#
+#     viewer_protocol_policy = "redirect-to-https"
+#     min_ttl                = 0
+#     default_ttl            = 0
+#     max_ttl                = 0
+#     compress               = true
+#   }
+#
+#   ordered_cache_behavior {
+#     path_pattern     = "/static/*"
+#     allowed_methods  = ["GET", "HEAD"]
+#     cached_methods  = ["GET", "HEAD"]
+#     target_origin_id = "s3-origin"
+#
+#     forwarded_values {
+#       query_string = false
+#       cookies {
+#         forward = "none"
+#       }
+#     }
+#
+#     viewer_protocol_policy = "redirect-to-https"
+#     min_ttl                = 0
+#     default_ttl            = 86400
+#     max_ttl                = 31536000
+#     compress               = true
+#   }
+#
+#   viewer_certificate {
+#     acm_certificate_arn      = aws_acm_certificate.hospital_cert.arn
+#     ssl_support_method      = "sni-only"
+#     minimum_protocol_version = "TLSv1.2_2021"
+#   }
+#
+#   restrictions {
+#     geo_restriction {
+#       restriction_type = "none"
+#     }
+#   }
+#
+#   custom_error_response {
+#     error_code         = 404
+#     response_code      = 200
+#     response_page_path = "/index.html"
+#   }
+#
+#   custom_error_response {
+#     error_code         = 403
+#     response_code      = 200
+#     response_page_path = "/index.html"
+#   }
+#
+#   tags = {
+#     Name        = "${var.project_name}-cdn"
+#     Environment = var.environment
+#   }
+# }
 
-  lifecycle {
-    create_before_destroy = true
-  }
-}
-
-resource "aws_acm_certificate_validation" "hospital_cert_validation" {
-  provider                = aws.us_east_1
-  certificate_arn         = aws_acm_certificate.hospital_cert.arn
-  validation_record_fqdns = [for record in aws_route53_record.cert_validation : record.fqdn]
-}
-
-# Route 53 Hosted Zone
-resource "aws_route53_zone" "hospital_zone" {
-  name = var.domain_name
-
-  tags = {
-    Name        = "${var.project_name}-hosted-zone"
-    Environment = var.environment
-  }
-}
-
-resource "aws_route53_record" "cert_validation" {
-  for_each = {
-    for dvo in aws_acm_certificate.hospital_cert.domain_validation_options : dvo.domain_name => {
-      name   = dvo.resource_record_name
-      record = dvo.resource_record_value
-      type   = dvo.resource_record_type
-    }
-  }
-
-  allow_overwrite = true
-  name            = each.value.name
-  records         = [each.value.record]
-  ttl             = 60
-  type            = each.value.type
-  zone_id         = aws_route53_zone.hospital_zone.id
-}
-
-resource "aws_route53_record" "hospital_a_record" {
-  zone_id = aws_route53_zone.hospital_zone.id
-  name    = var.domain_name
-  type    = "A"
-
-  alias {
-    name                   = aws_cloudfront_distribution.hospital_cdn.domain_name
-    zone_id                = aws_cloudfront_distribution.hospital_cdn.hosted_zone_id
-    evaluate_target_health = true
-  }
-}
-
-# CloudFront Distribution
-resource "aws_cloudfront_distribution" "hospital_cdn" {
-  enabled             = true
-  is_ipv6_enabled     = true
-  comment             = "${var.project_name} CDN Distribution"
-  default_root_object = "index.html"
-  web_acl_id          = aws_wafv2_web_acl.hospital_waf.arn
-
-  origin {
-    domain_name = aws_lb.hospital_alb.dns_name
-    origin_id   = "alb-origin"
-
-    custom_origin_config {
-      http_port              = 80
-      https_port             = 443
-      origin_protocol_policy = "http-only"
-      origin_ssl_protocols   = ["TLSv1.2"]
-    }
-  }
-
-  origin {
-    domain_name = aws_s3_bucket.static_assets.bucket_regional_domain_name
-    origin_id   = "s3-origin"
-    origin_access_control_id = aws_cloudfront_origin_access_control.static_assets_oac.id
-  }
-
-  default_cache_behavior {
-    allowed_methods  = ["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"]
-    cached_methods  = ["GET", "HEAD"]
-    target_origin_id = "alb-origin"
-
-    forwarded_values {
-      query_string = true
-      headers      = ["Host", "Origin", "Referer", "User-Agent", "CloudFront-Forwarded-Proto"]
-      cookies {
-        forward = "all"
-      }
-    }
-
-    viewer_protocol_policy = "redirect-to-https"
-    min_ttl                = 0
-    default_ttl            = 0
-    max_ttl                = 0
-    compress               = true
-  }
-
-  ordered_cache_behavior {
-    path_pattern     = "/static/*"
-    allowed_methods  = ["GET", "HEAD"]
-    cached_methods  = ["GET", "HEAD"]
-    target_origin_id = "s3-origin"
-
-    forwarded_values {
-      query_string = false
-      cookies {
-        forward = "none"
-      }
-    }
-
-    viewer_protocol_policy = "redirect-to-https"
-    min_ttl                = 0
-    default_ttl            = 86400
-    max_ttl                = 31536000
-    compress               = true
-  }
-
-  viewer_certificate {
-    acm_certificate_arn      = aws_acm_certificate.hospital_cert.arn
-    ssl_support_method      = "sni-only"
-    minimum_protocol_version = "TLSv1.2_2021"
-  }
-
-  restrictions {
-    geo_restriction {
-      restriction_type = "none"
-    }
-  }
-
-  custom_error_response {
-    error_code         = 404
-    response_code      = 200
-    response_page_path = "/index.html"
-  }
-
-  custom_error_response {
-    error_code         = 403
-    response_code      = 200
-    response_page_path = "/index.html"
-  }
-
-  tags = {
-    Name        = "${var.project_name}-cdn"
-    Environment = var.environment
-  }
-}
-
-# WAF Web ACL
-resource "aws_wafv2_web_acl" "hospital_waf" {
-  provider    = aws.us_east_1
-  name        = "${var.project_name}-waf"
-  description = "WAF for Hospital Management System"
-  scope       = "CLOUDFRONT"
-
-  default_action {
-    allow {}
-  }
-
-  rule {
-    name     = "AWSManagedRulesCommonRuleSet"
-    priority = 1
-
-    override_action {
-      none {}
-    }
-
-    statement {
-      managed_rule_group_statement {
-        name        = "AWSManagedRulesCommonRuleSet"
-        vendor_name = "AWS"
-      }
-    }
-
-    visibility_config {
-      cloudwatch_metrics_enabled = true
-      metric_name               = "CommonRuleSet"
-      sampled_requests_enabled   = true
-    }
-  }
-
-  rule {
-    name     = "AWSManagedRulesKnownBadInputsRuleSet"
-    priority = 2
-
-    override_action {
-      none {}
-    }
-
-    statement {
-      managed_rule_group_statement {
-        name        = "AWSManagedRulesKnownBadInputsRuleSet"
-        vendor_name = "AWS"
-      }
-    }
-
-    visibility_config {
-      cloudwatch_metrics_enabled = true
-      metric_name               = "KnownBadInputsRuleSet"
-      sampled_requests_enabled   = true
-    }
-  }
-
-  rule {
-    name     = "RateLimitRule"
-    priority = 3
-
-    action {
-      block {}
-    }
-
-    statement {
-      rate_based_statement {
-        limit              = 2000
-        aggregate_key_type = "IP"
-      }
-    }
-
-    visibility_config {
-      cloudwatch_metrics_enabled = true
-      metric_name               = "RateLimitRule"
-      sampled_requests_enabled   = true
-    }
-  }
-
-  visibility_config {
-    cloudwatch_metrics_enabled = true
-    metric_name               = "${var.project_name}-waf"
-    sampled_requests_enabled   = true
-  }
-
-  tags = {
-    Name        = "${var.project_name}-waf"
-    Environment = var.environment
-  }
-}
+# WAF Web ACL - Commented out, requires CloudFront
+# resource "aws_wafv2_web_acl" "hospital_waf" {
+#   provider    = aws.us_east_1
+#   name        = "${var.project_name}-waf"
+#   description = "WAF for Hospital Management System"
+#   scope       = "CLOUDFRONT"
+#
+#   default_action {
+#     allow {}
+#   }
+#
+#   rule {
+#     name     = "AWSManagedRulesCommonRuleSet"
+#     priority = 1
+#
+#     override_action {
+#       none {}
+#     }
+#
+#     statement {
+#       managed_rule_group_statement {
+#         name        = "AWSManagedRulesCommonRuleSet"
+#         vendor_name = "AWS"
+#       }
+#     }
+#
+#     visibility_config {
+#       cloudwatch_metrics_enabled = true
+#       metric_name               = "CommonRuleSet"
+#       sampled_requests_enabled   = true
+#     }
+#   }
+#
+#   rule {
+#     name     = "AWSManagedRulesKnownBadInputsRuleSet"
+#     priority = 2
+#
+#     override_action {
+#       none {}
+#     }
+#
+#     statement {
+#       managed_rule_group_statement {
+#         name        = "AWSManagedRulesKnownBadInputsRuleSet"
+#         vendor_name = "AWS"
+#       }
+#     }
+#
+#     visibility_config {
+#       cloudwatch_metrics_enabled = true
+#       metric_name               = "KnownBadInputsRuleSet"
+#       sampled_requests_enabled   = true
+#     }
+#   }
+#
+#   rule {
+#     name     = "RateLimitRule"
+#     priority = 3
+#
+#     action {
+#       block {}
+#     }
+#
+#     statement {
+#       rate_based_statement {
+#         limit              = 2000
+#         aggregate_key_type = "IP"
+#       }
+#     }
+#
+#     visibility_config {
+#       cloudwatch_metrics_enabled = true
+#       metric_name               = "RateLimitRule"
+#       sampled_requests_enabled   = true
+#     }
+#   }
+#
+#   visibility_config {
+#     cloudwatch_metrics_enabled = true
+#     metric_name               = "${var.project_name}-waf"
+#     sampled_requests_enabled   = true
+#   }
+#
+#   tags = {
+#     Name        = "${var.project_name}-waf"
+#     Environment = var.environment
+#   }
+# }

@@ -6,9 +6,9 @@ This project is configured to use AWS services for the production DevOps workflo
 
 ## What Runs On AWS
 
-- Source control: AWS CodeCommit
-- CI/CD orchestration: AWS CodePipeline and EventBridge
-- Docker build: AWS CodeBuild with privileged Docker build mode
+- Source control: GitHub
+- CI/CD orchestration: GitHub Actions
+- Docker build: GitHub-hosted Actions runner
 - Docker registry: Amazon ECR with scan-on-push
 - Docker runtime: Amazon ECS Fargate
 - Jenkins: Jenkins installed on an Amazon EC2 instance with an IAM instance profile
@@ -28,16 +28,13 @@ AWS does not provide a native managed Jenkins service. In this project, Jenkins 
 
 ```mermaid
 flowchart LR
-    A["Developer commit"] --> B["AWS CodeCommit"]
-    B --> C["Amazon EventBridge"]
-    C --> D["AWS CodePipeline"]
-    D --> E["AWS CodeBuild"]
+    A["Developer commit"] --> B["GitHub repository"]
+    B --> C["GitHub Actions"]
+    C --> E["Docker build"]
     E --> F["Amazon ECR"]
-    E --> G["Amazon S3 static assets"]
+    C --> G["Amazon S3 static assets"]
     F --> H["Amazon ECS Fargate"]
-    G --> I["Amazon CloudFront"]
     H --> J["Application Load Balancer"]
-    I --> K["Route 53 domain"]
 ```
 
 Jenkins on EC2 is also available as a second CI/CD path for the DevOps project. It builds Docker images, scans them, pushes to ECR, deploys ECS, syncs static assets to S3, and invalidates CloudFront.
@@ -62,10 +59,19 @@ Do not commit `terraform.tfvars`. The repository now ignores it because it conta
 
 1. Install Terraform locally.
 2. Run `terraform init`, `terraform plan`, and `terraform apply` from the `terraform` folder.
-3. Push this repository to the CodeCommit clone URL from Terraform outputs.
-4. Push to the configured branch, default `master`, to trigger CodePipeline.
-5. Open the `jenkins_url` Terraform output if you want to use the Jenkins workflow.
-6. Read the Jenkins password from the `jenkins_admin_secret_name` output in AWS Secrets Manager.
+3. Push this repository to GitHub.
+4. Add `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` as GitHub repository secrets.
+5. Push to `main` or `master`, or run `.github/workflows/deploy.yml` manually, to deploy through GitHub Actions.
+6. Open the `jenkins_url` Terraform output if you want to use the Jenkins workflow.
+7. Read the Jenkins password from the `jenkins_admin_secret_name` output in AWS Secrets Manager.
+
+AWS access keys belong only in GitHub repository secrets:
+
+```text
+GitHub repository -> Settings -> Secrets and variables -> Actions -> New repository secret
+```
+
+Do not write access keys to Terraform files, workflow YAML, `.env` files, or documentation.
 
 ## Security Notes
 

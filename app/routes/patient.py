@@ -12,12 +12,17 @@ from app.utils.decorators import patient_required
 patient_bp = Blueprint('patient', __name__)
 
 
+from app.services.appointment_service import AppointmentService
+from app.models import MedicalRecord
+
 @patient_bp.route('/dashboard')
 @login_required
 @patient_required
 def dashboard():
     """Patient dashboard overview."""
-    return render_template('patient/dashboard.html', title='My Dashboard')
+    upcoming_appointments = AppointmentService.get_upcoming_for_patient(current_user.patient.id)
+    recent_records = MedicalRecord.query.filter_by(patient_id=current_user.patient.id).order_by(MedicalRecord.created_at.desc()).limit(5).all()
+    return render_template('patient/dashboard.html', title='My Dashboard', appointments=upcoming_appointments, recent_records=recent_records)
 
 
 @patient_bp.route('/profile')

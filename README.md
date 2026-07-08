@@ -279,8 +279,8 @@ http://localhost:5000
 
 ### AWS Deployment
 The application is designed for production deployment on AWS using:
-- **CodeCommit** for AWS-hosted source control
-- **CodePipeline** and **CodeBuild** for AWS-native CI/CD
+- **GitHub** for source control
+- **GitHub Actions** for CI/CD
 - **Jenkins on EC2** for Jenkins-based CI/CD inside AWS
 - **ECS** (Elastic Container Service) for container orchestration
 - **ECR** (Elastic Container Registry) for Docker images
@@ -314,13 +314,28 @@ For the AWS services map, see [AWS_CLOUD_SERVICES.md](AWS_CLOUD_SERVICES.md).
 For detailed deployment instructions, see [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ### CI/CD Pipeline
-The project includes AWS-native CI/CD and Jenkins CI/CD:
-- CodeCommit changes trigger CodePipeline through EventBridge
-- CodeBuild builds Docker images, pushes to ECR, deploys ECS, syncs S3 assets, and invalidates CloudFront
+The project uses GitHub Actions as the primary CI/CD workflow:
+- Pull requests run linting, tests, Docker build validation, and Terraform validation
+- Pushes to `main` or `master` build Docker images, push to ECR, deploy ECS, sync S3 static assets, and run a smoke test
 - Jenkins runs on AWS EC2 with an IAM role, so AWS keys do not need to be stored in Jenkins
-- GitHub Actions remains available as an optional external workflow
 
-See `terraform/main.tf`, `buildspec.yml`, `Jenkinsfile`, and `.github/workflows/deploy.yml` for configuration.
+See `terraform/main.tf`, `Jenkinsfile`, and `.github/workflows/deploy.yml` for configuration.
+
+#### GitHub Actions AWS Credentials
+Do not put AWS access keys in any project file. Add them only in GitHub:
+
+```text
+GitHub repository -> Settings -> Secrets and variables -> Actions -> New repository secret
+```
+
+Create these repository secrets:
+
+```text
+AWS_ACCESS_KEY_ID
+AWS_SECRET_ACCESS_KEY
+```
+
+The deployment workflow reads those values from GitHub secrets and deploys to ECS Fargate.
 
 ### Monitoring
 - **Prometheus**: http://localhost:9090

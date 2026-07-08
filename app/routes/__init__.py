@@ -9,6 +9,7 @@ from app.routes.auth import auth_bp
 from app.routes.patient import patient_bp
 from app.routes.doctor import doctor_bp
 from app.routes.admin import admin_bp
+from app.routes.staff import staff_bp
 from app.routes.appointment import appointment_bp
 from app.routes.medical_record import medical_record_bp
 from app.routes.billing import billing_bp
@@ -22,6 +23,7 @@ __all__ = [
     'patient_bp',
     'doctor_bp',
     'admin_bp',
+    'staff_bp',
     'appointment_bp',
     'medical_record_bp',
     'billing_bp',

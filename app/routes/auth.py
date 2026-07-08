@@ -19,6 +19,8 @@ def _dashboard_for(user):
         return 'admin.dashboard'
     if role_name == 'doctor':
         return 'doctor.dashboard'
+    if role_name == 'staff':
+        return 'staff.dashboard'
     return 'patient.dashboard'
 
 
@@ -37,8 +39,12 @@ def login():
     form = LoginForm()
     if form.validate_on_submit() or (request.method == 'POST' and request.form.get('username')):
         identifier = (request.form.get('email') or request.form.get('username') or '').lower()
-        user = User.query.filter((User.email == identifier) | (User.username == identifier)).first()
-        if user and user.is_active and user.check_password(form.password.data):
+        password = form.password.data or request.form.get('password')
+        
+        from app.services.auth_service import AuthService
+        user = AuthService.authenticate(identifier, password)
+        
+        if user:
             login_user(user, remember=form.remember_me.data)
             flash('You are logged in successfully.', 'success')
             return redirect(_safe_next_url() or url_for(_dashboard_for(user)))
@@ -53,34 +59,21 @@ def register():
         return redirect(url_for(_dashboard_for(current_user)))
     form = RegistrationForm()
     if form.validate_on_submit():
-        patient_role = Role.query.filter_by(name='patient').first()
-        if not patient_role:
-            patient_role = Role(name='patient', description='Patient self-service access')
-            db.session.add(patient_role)
-            db.session.flush()
-
-        email = form.email.data.lower()
-        username = email.split('@')[0]
-        suffix = 1
-        base_username = username
-        while User.query.filter_by(username=username).first():
-            suffix += 1
-            username = f'{base_username}{suffix}'
-
-        user = User(
-            username=username,
-            email=email,
-            password=form.password.data,
-            first_name=form.first_name.data.strip(),
-            last_name=form.last_name.data.strip(),
-            role_id=patient_role.id,
-            phone=form.phone.data.strip() if form.phone.data else None,
-        )
-        user.is_verified = True
-        db.session.add(user)
-        db.session.commit()
-        flash('Your account has been created. You can log in now.', 'success')
-        return redirect(url_for('auth.login'))
+        from app.services.auth_service import AuthService
+        
+        try:
+            user = AuthService.register_patient({
+                'email': form.email.data,
+                'password': form.password.data,
+                'first_name': form.first_name.data.strip(),
+                'last_name': form.last_name.data.strip(),
+                'phone': form.phone.data.strip() if form.phone.data else None,
+            })
+            flash('Your account has been created. You can log in now.', 'success')
+            return redirect(url_for('auth.login'))
+        except Exception as e:
+            flash(f'An error occurred: {str(e)}', 'danger')
+            
     return render_template('auth/register.html', title='Register', form=form)
 
 

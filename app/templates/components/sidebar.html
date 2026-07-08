@@ -20,8 +20,8 @@
             <a href="{{ url_for('patient.prescriptions') }}" class="list-group-item list-group-item-action">
                 <i class="fas fa-prescription-bottle me-2"></i>Prescriptions
             </a>
-            <a href="{{ url_for('patient.bills') }}" class="list-group-item list-group-item-action">
-                <i class="fas fa-file-invoice-dollar me-2"></i>Bills & Payments
+            <a href="{{ url_for('patient.billing') }}" class="list-group-item list-group-item-action">
+                <i class="fas fa-file-invoice-dollar me-2"></i>Bills &amp; Payments
             </a>
             <a href="{{ url_for('patient.lab_reports') }}" class="list-group-item list-group-item-action">
                 <i class="fas fa-flask me-2"></i>Lab Reports
@@ -56,6 +56,22 @@
             </a>
             <a href="{{ url_for('doctor.profile') }}" class="list-group-item list-group-item-action">
                 <i class="fas fa-user me-2"></i>Profile
+            </a>
+        </div>
+        {% elif current_user.is_staff() %}
+        <!-- Staff Sidebar -->
+        <div class="list-group list-group-flush">
+            <a href="{{ url_for('staff.dashboard') }}" class="list-group-item list-group-item-action">
+                <i class="fas fa-tachometer-alt me-2"></i>Dashboard
+            </a>
+            <a href="{{ url_for('staff.patients') }}" class="list-group-item list-group-item-action">
+                <i class="fas fa-user-injured me-2"></i>Patient Records
+            </a>
+            <a href="{{ url_for('staff.appointments') }}" class="list-group-item list-group-item-action">
+                <i class="fas fa-calendar-check me-2"></i>Appointments
+            </a>
+            <a href="{{ url_for('staff.doctors') }}" class="list-group-item list-group-item-action">
+                <i class="fas fa-user-md me-2"></i>Doctors
             </a>
         </div>
         {% elif current_user.is_admin() %}
