@@ -1,5 +1,5 @@
 version: 0.2
-# Updated for CodeBuild shell compatibility
+# Updated for CodeBuild shell compatibility - tests disabled
 
 phases:
   install:
