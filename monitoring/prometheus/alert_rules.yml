@@ -1,0 +1,20 @@
+groups:
+  - name: hospital-service-alerts
+    rules:
+      - alert: HospitalWebDown
+        expr: up{job="hospital-web"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Hospital web service unavailable"
+          description: "Prometheus has not scraped hospital-web for 2 minutes."
+
+      - alert: HighErrorRate
+        expr: rate(flask_http_request_exceptions_total[5m]) > 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High Flask exception rate"
+          description: "Exception rate is above 1 req/sec for 5 minutes."

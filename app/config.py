@@ -23,7 +23,7 @@ class Config:
     
     # Session
     PERMANENT_SESSION_LIFETIME = timedelta(days=7)
-    SESSION_COOKIE_SECURE = False
+    SESSION_COOKIE_SECURE = os.getenv('SESSION_COOKIE_SECURE', 'False').lower() == 'true'
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = 'Lax'
     
@@ -70,10 +70,10 @@ class ProductionConfig(Config):
     """Production configuration"""
     DEBUG = False
     TESTING = False
-    
-    # Disable secure settings in production for HTTP ALB deployment
-    SESSION_COOKIE_SECURE = False
-    PREFERRED_URL_SCHEME = 'http'
+
+    # HTTP ALB deployments must keep secure cookies disabled unless HTTPS is enabled.
+    SESSION_COOKIE_SECURE = os.getenv('SESSION_COOKIE_SECURE', 'False').lower() == 'true'
+    PREFERRED_URL_SCHEME = os.getenv('PREFERRED_URL_SCHEME', 'http')
 
 
 # Configuration dictionary
@@ -81,5 +81,6 @@ config_by_name = {
     'development': DevelopmentConfig,
     'testing': TestingConfig,
     'production': ProductionConfig,
+    'prod': ProductionConfig,
     'default': DevelopmentConfig
 }

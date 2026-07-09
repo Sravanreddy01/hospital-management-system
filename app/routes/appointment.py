@@ -5,10 +5,11 @@ Handles appointment booking, calendar view, status management,
 cancellation, and rescheduling.
 """
 
-from flask import Blueprint, render_template, redirect, url_for, flash, request
+from flask import Blueprint, render_template, redirect, url_for, flash, request, jsonify
 from flask_login import login_required, current_user
 from app.forms.appointment_forms import BookAppointmentForm, CancelAppointmentForm, RescheduleAppointmentForm
 from app.services.appointment_service import AppointmentService
+from app.services.doctor_service import DoctorService
 from app.models import Doctor, Appointment
 from app.extensions import db
 
@@ -86,3 +87,25 @@ def reschedule(appointment_id):
         flash('Appointment rescheduled.', 'success')
         return redirect(url_for('appointment.index'))
     return render_template('patient/reschedule_appointment.html', title='Reschedule Appointment', form=form, appt=appt)
+
+
+@appointment_bp.route('/available-slots')
+@login_required
+def available_slots():
+    """Return available slots for a doctor and date."""
+    doctor_id = request.args.get('doctor_id', type=int)
+    date_value = request.args.get('date')
+    if not doctor_id or not date_value:
+        return jsonify({'message': 'doctor_id and date are required'}), 400
+    try:
+        from datetime import datetime
+        selected_date = datetime.strptime(date_value, '%Y-%m-%d').date()
+    except ValueError:
+        return jsonify({'message': 'date must be in YYYY-MM-DD format'}), 400
+
+    slots = DoctorService.get_availability(doctor_id, selected_date)
+    return jsonify({
+        'doctor_id': doctor_id,
+        'date': date_value,
+        'available_slots': slots
+    }), 200

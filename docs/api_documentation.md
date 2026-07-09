@@ -6,7 +6,7 @@ This document provides comprehensive API documentation for the Hospital Manageme
 
 **Base URL**: `http://localhost:5000/api/v1`
 
-**Authentication**: Bearer Token (JWT) required for protected endpoints
+**Authentication**: Session cookie authentication (Flask-Login) for protected endpoints
 
 ---
 
@@ -50,7 +50,7 @@ Register a new patient account.
 
 **POST** `/auth/login`
 
-Authenticate user and receive access token.
+Authenticate user and establish an authenticated session.
 
 **Request Body**:
 ```json
@@ -66,7 +66,6 @@ Authenticate user and receive access token.
   "status": "success",
   "message": "Login successful",
   "data": {
-    "token": "jwt_token_string",
     "user": {
       "id": 1,
       "username": "string",
@@ -871,7 +870,7 @@ Get system activity logs.
 
 ### Get Available Slots
 
-**GET** `/appointments/available-slots`
+**GET** `/appointment/available-slots`
 
 Get available appointment slots for a doctor.
 
@@ -899,11 +898,11 @@ Get available appointment slots for a doctor.
 
 ### Reschedule Appointment
 
-**PUT** `/appointments/<appointment_id>/reschedule`
+**PUT** `/appointment/<appointment_id>/reschedule`
 
 Reschedule an appointment.
 
-**Headers**: `Authorization: Bearer <token>`
+**Auth**: Active login session required
 
 **Request Body**:
 ```json

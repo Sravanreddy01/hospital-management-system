@@ -154,15 +154,3 @@ variable "jenkins_admin_password" {
   type        = string
   sensitive   = true
 }
-
-variable "codecommit_repository_name" {
-  description = "AWS CodeCommit repository name"
-  type        = string
-  default     = "hospital-management-system"
-}
-
-variable "codecommit_branch" {
-  description = "AWS CodeCommit branch name"
-  type        = string
-  default     = "master"
-}

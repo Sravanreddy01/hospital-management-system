@@ -13,16 +13,35 @@ patient_bp = Blueprint('patient', __name__)
 
 
 from app.services.appointment_service import AppointmentService
-from app.models import MedicalRecord
+from app.models import MedicalRecord, Prescription, Bill
 
 @patient_bp.route('/dashboard')
 @login_required
 @patient_required
 def dashboard():
     """Patient dashboard overview."""
-    upcoming_appointments = AppointmentService.get_upcoming_for_patient(current_user.patient.id)
-    recent_records = MedicalRecord.query.filter_by(patient_id=current_user.patient.id).order_by(MedicalRecord.created_at.desc()).limit(5).all()
-    return render_template('patient/dashboard.html', title='My Dashboard', appointments=upcoming_appointments, recent_records=recent_records)
+    patient_id = current_user.patient.id
+    upcoming_appointments = AppointmentService.get_upcoming_for_patient(patient_id)
+    medical_records = MedicalRecord.query.filter_by(patient_id=patient_id).order_by(
+        MedicalRecord.created_at.desc()
+    ).all()
+    active_prescriptions = Prescription.query.filter_by(
+        patient_id=patient_id,
+        status='active'
+    ).order_by(Prescription.prescribed_at.desc()).all()
+    unpaid_bills = Bill.query.filter(
+        Bill.patient_id == patient_id,
+        Bill.status.in_(('pending', 'partially_paid'))
+    ).order_by(Bill.created_at.desc()).all()
+
+    return render_template(
+        'patient/dashboard.html',
+        title='My Dashboard',
+        upcoming_appointments=upcoming_appointments,
+        medical_records=medical_records,
+        active_prescriptions=active_prescriptions,
+        unpaid_bills=unpaid_bills
+    )
 
 
 @patient_bp.route('/profile')

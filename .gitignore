@@ -5,6 +5,9 @@ terraform/*.tfvars
 terraform/.terraform/
 terraform/terraform.tfstate
 terraform/terraform.tfstate.backup
+terraform/*.tfstate*
+terraform/*.tfvars.json
+.test_dir
 
 # Python
 __pycache__/

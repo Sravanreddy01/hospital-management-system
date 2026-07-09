@@ -7,6 +7,7 @@ This module creates and configures the Flask application instance.
 import logging
 from logging.handlers import RotatingFileHandler
 import os
+import secrets
 from flask import Flask
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from prometheus_flask_exporter import PrometheusMetrics
@@ -88,9 +89,11 @@ def create_app(config_name='development'):
                 db.session.add(Role(name=role_name, description=f"{role_name.capitalize()} Role"))
         db.session.commit()
         
+        seed_defaults = app.config.get('SEED_DEFAULT_USERS', False) or os.getenv('SEED_DEFAULT_USERS', 'false').lower() == 'true'
+
         # Seed Admin User
         admin_role = Role.query.filter_by(name='admin').first()
-        if not User.query.filter_by(email='admin@hospital.com').first():
+        if seed_defaults and not User.query.filter_by(email='admin@hospital.com').first():
             admin_user = User(
                 username='admin',
                 email='admin@hospital.com',
@@ -98,21 +101,23 @@ def create_app(config_name='development'):
                 last_name='Admin',
                 role_id=admin_role.id
             )
-            admin_user.set_password('AdminPassword123!')
+            admin_user.set_password(os.getenv('DEFAULT_ADMIN_PASSWORD', 'Admin@test123'))
             admin_user.is_verified = True
             admin_user.is_active = True
             db.session.add(admin_user)
             db.session.commit()
-        else:
+        elif seed_defaults:
             # Ensure existing admin is active and verified
             existing_admin = User.query.filter_by(email='admin@hospital.com').first()
-            existing_admin.is_verified = True
-            existing_admin.is_active = True
-            db.session.commit()
+            if existing_admin:
+                existing_admin.is_verified = True
+                existing_admin.is_active = True
+                existing_admin.set_password(os.getenv('DEFAULT_ADMIN_PASSWORD', 'Admin@test123'))
+                db.session.commit()
 
         # Seed Staff User
         staff_role = Role.query.filter_by(name='staff').first()
-        if not User.query.filter_by(email='staff@hospital.com').first():
+        if seed_defaults and not User.query.filter_by(email='staff@hospital.com').first():
             staff_user = User(
                 username='staff',
                 email='staff@hospital.com',
@@ -120,7 +125,7 @@ def create_app(config_name='development'):
                 last_name='Desk',
                 role_id=staff_role.id
             )
-            staff_user.set_password('StaffPassword123!')
+            staff_user.set_password(os.getenv('DEFAULT_STAFF_PASSWORD', 'Staff@test123'))
             staff_user.is_verified = True
             staff_user.is_active = True
             db.session.add(staff_user)
@@ -138,12 +143,52 @@ def create_app(config_name='development'):
             )
             db.session.add(staff_record)
             db.session.commit()
-        else:
-            # Ensure existing staff is active and verified
+        elif seed_defaults:
             existing_staff = User.query.filter_by(email='staff@hospital.com').first()
-            existing_staff.is_verified = True
-            existing_staff.is_active = True
+            if existing_staff:
+                existing_staff.is_verified = True
+                existing_staff.is_active = True
+                existing_staff.set_password(os.getenv('DEFAULT_STAFF_PASSWORD', 'Staff@test123'))
+                db.session.commit()
+
+        # Seed demo patient for dashboard testing
+        patient_role = Role.query.filter_by(name='patient').first()
+        if seed_defaults and not User.query.filter_by(email='patient@hospital.com').first():
+            from app.models import Patient
+            demo_patient_user = User(
+                username='patient',
+                email='patient@hospital.com',
+                first_name='Demo',
+                last_name='Patient',
+                role_id=patient_role.id
+            )
+            demo_patient_user.set_password(os.getenv('DEFAULT_PATIENT_PASSWORD', 'Patient@test123'))
+            demo_patient_user.is_verified = True
+            demo_patient_user.is_active = True
+            db.session.add(demo_patient_user)
+            db.session.flush()
+            db.session.add(Patient(
+                user_id=demo_patient_user.id,
+                medical_record_number='MRN-DEMO-001',
+                first_name='Demo',
+                last_name='Patient'
+            ))
             db.session.commit()
+        elif seed_defaults:
+            from app.models import Patient
+            existing_patient_user = User.query.filter_by(email='patient@hospital.com').first()
+            if existing_patient_user:
+                existing_patient_user.is_verified = True
+                existing_patient_user.is_active = True
+                existing_patient_user.set_password(os.getenv('DEFAULT_PATIENT_PASSWORD', 'Patient@test123'))
+                if not Patient.query.filter_by(user_id=existing_patient_user.id).first():
+                    db.session.add(Patient(
+                        user_id=existing_patient_user.id,
+                        medical_record_number='MRN-DEMO-001',
+                        first_name='Demo',
+                        last_name='Patient'
+                    ))
+                db.session.commit()
     
     return app
 

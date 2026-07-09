@@ -6,6 +6,9 @@ doctors listing, services, contact, and emergency information.
 """
 
 from flask import Blueprint, render_template, jsonify
+from urllib.parse import urlparse
+import socket
+import os
 from app import db
 
 public_bp = Blueprint('public', __name__)
@@ -64,16 +67,29 @@ def health_check():
     except Exception as e:
         db_status = f'unhealthy: {str(e)}'
     
+    redis_status = 'not-configured'
+    redis_url = os.getenv('REDIS_URL')
+    if redis_url:
+        try:
+            parsed = urlparse(redis_url)
+            host = parsed.hostname or 'localhost'
+            port = parsed.port or 6379
+            with socket.create_connection((host, port), timeout=2):
+                redis_status = 'healthy'
+        except Exception as e:
+            redis_status = f'unhealthy: {str(e)}'
+
+    overall_healthy = db_status == 'healthy' and redis_status in ('healthy', 'not-configured')
     health_data = {
-        'status': 'healthy' if db_status == 'healthy' else 'degraded',
+        'status': 'healthy' if overall_healthy else 'degraded',
         'service': 'Hospital Management System',
         'version': '1.0.0',
         'database': db_status,
         'dependencies': {
             'mysql': db_status,
-            'redis': 'healthy'  # Add Redis check if configured
+            'redis': redis_status
         }
     }
     
-    status_code = 200 if db_status == 'healthy' else 503
+    status_code = 200 if overall_healthy else 503
     return jsonify(health_data), status_code

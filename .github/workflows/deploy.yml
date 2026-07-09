@@ -39,15 +39,25 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      - name: Resolve test directory
+        run: |
+          if [ -d tests ]; then
+            echo "TEST_DIR=tests" >> "$GITHUB_ENV"
+          elif [ -d tests.bak ]; then
+            echo "TEST_DIR=tests.bak" >> "$GITHUB_ENV"
+          else
+            echo "TEST_DIR=tests" >> "$GITHUB_ENV"
+          fi
+
       - name: Run lint checks
         run: |
-          flake8 app tests --max-line-length=120 --exclude=venv,migrations
-          black --check app tests
+          flake8 app "$TEST_DIR" --max-line-length=120 --exclude=venv,migrations
+          black --check app "$TEST_DIR"
 
       - name: Run tests
         env:
           FLASK_ENV: testing
-        run: pytest tests --cov=app --cov-report=term-missing
+        run: pytest "$TEST_DIR" --cov=app --cov-report=term-missing
 
       - name: Validate Docker Compose
         run: docker compose config --quiet

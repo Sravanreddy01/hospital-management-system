@@ -63,6 +63,10 @@
                                     <li><a class="dropdown-item" href="{{ url_for('admin.dashboard') }}"><i class="fas fa-columns text-primary me-2"></i> Dashboard</a></li>
                                     <li><a class="dropdown-item" href="{{ url_for('admin.users') }}"><i class="fas fa-users-cog text-info me-2"></i> User Management</a></li>
                                     <li><a class="dropdown-item" href="{{ url_for('admin.analytics') }}"><i class="fas fa-chart-line text-success me-2"></i> Analytics</a></li>
+                                {% elif current_user.is_staff() %}
+                                    <li><a class="dropdown-item" href="{{ url_for('staff.dashboard') }}"><i class="fas fa-columns text-primary me-2"></i> Staff Dashboard</a></li>
+                                    <li><a class="dropdown-item" href="{{ url_for('staff.patients') }}"><i class="fas fa-user-injured text-success me-2"></i> Patient Records</a></li>
+                                    <li><a class="dropdown-item" href="{{ url_for('staff.appointments') }}"><i class="fas fa-calendar-check text-warning me-2"></i> Appointments</a></li>
                                 {% endif %}
                                 <li><hr class="dropdown-divider"></li>
                                 <li><a class="dropdown-item text-danger" href="{{ url_for('auth.logout') }}"><i class="fas fa-sign-out-alt me-2"></i> Logout</a></li>

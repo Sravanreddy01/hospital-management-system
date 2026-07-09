@@ -6,7 +6,7 @@ and front-desk operations. Staff can view all patient details
 but do not have full admin privileges.
 """
 
-from flask import Blueprint, render_template, redirect, url_for
+from flask import Blueprint, render_template, redirect, url_for, flash, request
 from flask_login import login_required, current_user
 from app.utils.decorators import staff_required
 
@@ -18,8 +18,8 @@ staff_bp = Blueprint('staff', __name__)
 @staff_required
 def dashboard():
     """Staff dashboard overview."""
-    from app.models import Appointment, Patient, Doctor
-    from datetime import date
+    from app.models import Appointment, Patient, Doctor, Staff, ActivityLog
+    from datetime import date, datetime
 
     today_appointments = Appointment.query.filter_by(
         appointment_date=date.today()
@@ -27,7 +27,16 @@ def dashboard():
 
     total_patients = Patient.query.count()
     total_doctors = Doctor.query.count()
-    pending_appointments = Appointment.query.filter_by(status='pending').count()
+    pending_appointments = Appointment.query.filter(
+        Appointment.status.in_(('scheduled', 'pending'))
+    ).count()
+    total_staff = Staff.query.filter_by(is_active=True).count()
+    start_of_today = datetime.combine(date.today(), datetime.min.time())
+    checked_in_today = ActivityLog.query.filter(
+        ActivityLog.entity_type == 'attendance',
+        ActivityLog.action == 'check_in',
+        ActivityLog.timestamp >= start_of_today
+    ).count()
 
     return render_template(
         'staff/dashboard.html',
@@ -36,7 +45,39 @@ def dashboard():
         total_patients=total_patients,
         total_doctors=total_doctors,
         pending_appointments=pending_appointments,
+        total_staff=total_staff,
+        checked_in_today=checked_in_today
     )
+
+
+@staff_bp.route('/attendance/check-in', methods=['POST'])
+@login_required
+@staff_required
+def check_in():
+    """Record staff attendance for the current day."""
+    from app.models import ActivityLog
+    from app.extensions import db
+    from datetime import date, datetime
+
+    start_of_today = datetime.combine(date.today(), datetime.min.time())
+    existing = ActivityLog.query.filter(
+        ActivityLog.user_id == current_user.id,
+        ActivityLog.entity_type == 'attendance',
+        ActivityLog.action == 'check_in',
+        ActivityLog.timestamp >= start_of_today
+    ).first()
+    if existing:
+        flash('Attendance already marked for today.', 'info')
+    else:
+        db.session.add(ActivityLog(
+            action='check_in',
+            entity_type='attendance',
+            user_id=current_user.id,
+            description=f'{current_user.get_full_name()} checked in'
+        ))
+        db.session.commit()
+        flash('Attendance marked successfully.', 'success')
+    return redirect(url_for('staff.dashboard'))
 
 
 @staff_bp.route('/patients')

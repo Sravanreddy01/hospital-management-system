@@ -6,8 +6,9 @@
 <div class="container py-5">
     <div class="row">
         <div class="col-12">
-            <h1 class="mb-4">Admin Dashboard</h1>
-            <p class="lead">System Overview and Management</p>
+            <span class="badge bg-danger mb-2">Admin Control Panel</span>
+            <h1 class="mb-2">Admin Dashboard</h1>
+            <p class="lead mb-0">Full system overview — users, staff, patients, billing, and operations</p>
         </div>
     </div>
     
@@ -49,6 +50,36 @@
                     <i class="fas fa-calendar-check fa-2x"></i>
                     <h3 class="mt-2">{{ total_appointments }}</h3>
                     <p class="mb-0">Appointments</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-4">
+            <div class="card stats-card bg-red">
+                <div class="card-body text-center">
+                    <i class="fas fa-user-nurse fa-2x"></i>
+                    <h3 class="mt-2">{{ total_staff }}</h3>
+                    <p class="mb-0">Active Staff</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-6 mb-4">
+            <div class="card stats-card bg-orange">
+                <div class="card-body text-center">
+                    <i class="fas fa-file-invoice-dollar fa-2x"></i>
+                    <h3 class="mt-2">{{ pending_bills }}</h3>
+                    <p class="mb-0">Pending Bills</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 mb-4">
+            <div class="card stats-card bg-green">
+                <div class="card-body text-center">
+                    <i class="fas fa-prescription-bottle fa-2x"></i>
+                    <h3 class="mt-2">{{ active_prescriptions }}</h3>
+                    <p class="mb-0">Active Prescriptions</p>
                 </div>
             </div>
         </div>
@@ -146,6 +177,16 @@
                         <div class="col-md-3 mb-3">
                             <a href="{{ url_for('admin.reports') }}" class="btn btn-warning w-100">
                                 <i class="fas fa-chart-bar me-2"></i>Reports
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <a href="{{ url_for('admin.appointments') }}" class="btn btn-secondary w-100">
+                                <i class="fas fa-calendar-check me-2"></i>All Appointments
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <a href="{{ url_for('admin.manage_staff') }}" class="btn btn-dark w-100">
+                                <i class="fas fa-user-nurse me-2"></i>Manage Staff
                             </a>
                         </div>
                     </div>

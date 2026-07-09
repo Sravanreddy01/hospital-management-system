@@ -138,28 +138,3 @@ output "aws_config_recorder_name" {
   description = "AWS Config recorder name"
   value       = aws_config_configuration_recorder.hospital_config.name
 }
-
-output "codebuild_project_name" {
-  description = "AWS CodeBuild project for Docker builds"
-  value       = aws_codebuild_project.docker_build.name
-}
-
-output "codepipeline_name" {
-  description = "AWS CodePipeline name for the AWS-native CI/CD workflow"
-  value       = aws_codepipeline.hospital_pipeline.name
-}
-
-output "pipeline_artifacts_bucket_name" {
-  description = "S3 bucket for CodePipeline artifacts"
-  value       = aws_s3_bucket.pipeline_artifacts.id
-}
-
-output "codecommit_clone_url_http" {
-  description = "AWS CodeCommit HTTPS clone URL"
-  value       = aws_codecommit_repository.hospital_repo.clone_url_http
-}
-
-output "codecommit_clone_url_ssh" {
-  description = "AWS CodeCommit SSH clone URL"
-  value       = aws_codecommit_repository.hospital_repo.clone_url_ssh
-}

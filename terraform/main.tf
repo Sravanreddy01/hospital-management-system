@@ -72,7 +72,7 @@ resource "aws_internet_gateway" "igw" {
 
 # NAT Gateway
 resource "aws_eip" "nat_eip" {
-  count = length(var.public_subnet_cidrs)
+  count  = length(var.public_subnet_cidrs)
   domain = "vpc"
 
   tags = {
@@ -234,22 +234,23 @@ resource "aws_db_subnet_group" "database_subnet_group" {
 
 # RDS MySQL Instance (free tier compatible)
 resource "aws_db_instance" "hospital_db" {
-  identifier             = "${var.project_name}-db"
-  engine                 = "mysql"
-  engine_version         = "8.0"
-  instance_class         = "db.t3.micro"
-  allocated_storage      = 20
-  storage_type           = "gp2"
-  db_name                = "hospital_db"
-  username               = var.db_username
-  password               = var.db_password
-  db_subnet_group_name   = aws_db_subnet_group.database_subnet_group.name
-  vpc_security_group_ids = [aws_security_group.database_sg.id]
-  skip_final_snapshot    = true
-  backup_retention_period = 1
-  multi_az               = false
-  publicly_accessible    = false
-  storage_encrypted      = false
+  identifier                = "${var.project_name}-db"
+  engine                    = "mysql"
+  engine_version            = "8.0"
+  instance_class            = "db.t3.micro"
+  allocated_storage         = 20
+  storage_type              = "gp2"
+  db_name                   = "hospital_db"
+  username                  = var.db_username
+  password                  = var.db_password
+  db_subnet_group_name      = aws_db_subnet_group.database_subnet_group.name
+  vpc_security_group_ids    = [aws_security_group.database_sg.id]
+  skip_final_snapshot       = false
+  final_snapshot_identifier = "${var.project_name}-db-final-snapshot"
+  backup_retention_period   = 7
+  multi_az                  = true
+  publicly_accessible       = false
+  storage_encrypted         = true
 
   tags = {
     Name        = "${var.project_name}-rds-cluster"
@@ -275,17 +276,6 @@ resource "aws_ecs_cluster" "hospital_cluster" {
   setting {
     name  = "containerInsights"
     value = "enabled"
-  }
-}
-
-# AWS-hosted source repository
-resource "aws_codecommit_repository" "hospital_repo" {
-  repository_name = var.codecommit_repository_name
-  description     = "AWS-hosted source repository for ${var.project_name}"
-
-  tags = {
-    Name        = "${var.project_name}-codecommit"
-    Environment = var.environment
   }
 }
 
@@ -341,11 +331,23 @@ resource "aws_ecs_task_definition" "hospital_task" {
       environment = [
         {
           name  = "FLASK_ENV"
-          value = var.environment
+          value = "production"
+        },
+        {
+          name  = "SESSION_COOKIE_SECURE"
+          value = "false"
+        },
+        {
+          name  = "PREFERRED_URL_SCHEME"
+          value = "http"
+        },
+        {
+          name  = "SEED_DEFAULT_USERS"
+          value = "true"
         },
         {
           name  = "DATABASE_URL"
-          value = aws_db_instance.hospital_db.endpoint
+          value = "mysql+pymysql://${var.db_username}:${var.db_password}@${aws_db_instance.hospital_db.endpoint}/${aws_db_instance.hospital_db.db_name}"
         }
       ]
       secrets = [
@@ -589,12 +591,6 @@ resource "aws_iam_role_policy" "jenkins_deploy_policy" {
           "cloudfront:CreateInvalidation",
           "cloudfront:GetInvalidation",
           "cloudfront:ListDistributions",
-          "codecommit:BatchGetRepositories",
-          "codecommit:GitPull",
-          "codecommit:GetBranch",
-          "codecommit:GetCommit",
-          "codecommit:GetRepository",
-          "codecommit:ListBranches",
           "sts:GetCallerIdentity"
         ]
         Resource = "*"
@@ -713,401 +709,6 @@ resource "aws_instance" "jenkins" {
   }
 }
 
-# AWS-managed Docker build service
-resource "aws_cloudwatch_log_group" "codebuild_logs" {
-  name              = "/aws/codebuild/${var.project_name}"
-  retention_in_days = 30
-  kms_key_id        = aws_kms_key.hospital_key.arn
-
-  tags = {
-    Name        = "${var.project_name}-codebuild-logs"
-    Environment = var.environment
-  }
-}
-
-resource "aws_iam_role" "codebuild_role" {
-  name = "${var.project_name}-codebuild-role"
-
-  assume_role_policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [{
-      Action = "sts:AssumeRole"
-      Effect = "Allow"
-      Principal = {
-        Service = "codebuild.amazonaws.com"
-      }
-    }]
-  })
-}
-
-resource "aws_iam_role_policy" "codebuild_policy" {
-  name = "${var.project_name}-codebuild-policy"
-  role = aws_iam_role.codebuild_role.id
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Effect = "Allow"
-        Action = [
-          "logs:CreateLogStream",
-          "logs:PutLogEvents"
-        ]
-        Resource = "${aws_cloudwatch_log_group.codebuild_logs.arn}:*"
-      },
-      {
-        Effect = "Allow"
-        Action = [
-          "ecr:GetAuthorizationToken",
-          "ecr:BatchCheckLayerAvailability",
-          "ecr:BatchGetImage",
-          "ecr:CompleteLayerUpload",
-          "ecr:DescribeImageScanFindings",
-          "ecr:DescribeImages",
-          "ecr:DescribeRepositories",
-          "ecr:InitiateLayerUpload",
-          "ecr:PutImage",
-          "ecr:UploadLayerPart"
-        ]
-        Resource = "*"
-      },
-      {
-        Effect = "Allow"
-        Action = [
-          "ecs:DescribeServices",
-          "ecs:UpdateService",
-          "s3:ListBucket",
-          "s3:GetObject",
-          "s3:PutObject",
-          "s3:DeleteObject",
-          "cloudfront:CreateInvalidation",
-          "cloudfront:GetInvalidation",
-          "cloudfront:ListDistributions",
-          "codecommit:GitPull",
-          "codecommit:GetBranch",
-          "codecommit:GetCommit",
-          "codecommit:GetRepository",
-          "sts:GetCallerIdentity"
-        ]
-        Resource = "*"
-      },
-      {
-        Effect = "Allow"
-        Action = [
-          "s3:GetObject",
-          "s3:GetObjectVersion",
-          "s3:PutObject"
-        ]
-        Resource = "${aws_s3_bucket.pipeline_artifacts.arn}/*"
-      },
-      {
-        Effect = "Allow"
-        Action = [
-          "kms:Decrypt",
-          "kms:Encrypt",
-          "kms:GenerateDataKey",
-          "kms:DescribeKey"
-        ]
-        Resource = aws_kms_key.hospital_key.arn
-      }
-    ]
-  })
-}
-
-resource "aws_codebuild_project" "docker_build" {
-  name          = "${var.project_name}-docker-build"
-  description   = "AWS-managed Docker build and ECS deployment for ${var.project_name}"
-  service_role  = aws_iam_role.codebuild_role.arn
-  build_timeout = 30
-
-  artifacts {
-    type = "CODEPIPELINE"
-  }
-
-  cache {
-    type = "NO_CACHE"
-  }
-
-  environment {
-    compute_type                = "BUILD_GENERAL1_SMALL"
-    image                       = "aws/codebuild/standard:7.0"
-    type                        = "LINUX_CONTAINER"
-    privileged_mode             = true
-    image_pull_credentials_type = "CODEBUILD"
-
-    environment_variable {
-      name  = "AWS_DEFAULT_REGION"
-      value = var.aws_region
-    }
-
-    environment_variable {
-      name  = "ECR_REPOSITORY"
-      value = data.aws_ecr_repository.hospital_ecr.name
-    }
-
-    environment_variable {
-      name  = "ECS_CLUSTER"
-      value = aws_ecs_cluster.hospital_cluster.name
-    }
-
-    environment_variable {
-      name  = "ECS_SERVICE"
-      value = aws_ecs_service.hospital_service.name
-    }
-
-    environment_variable {
-      name  = "STATIC_BUCKET"
-      value = aws_s3_bucket.static_assets.id
-    }
-
-    environment_variable {
-      name  = "CLOUDFRONT_COMMENT"
-      value = "${var.project_name} CDN Distribution"
-    }
-  }
-
-  logs_config {
-    cloudwatch_logs {
-      group_name = aws_cloudwatch_log_group.codebuild_logs.name
-      status     = "ENABLED"
-    }
-  }
-
-  source {
-    type      = "CODEPIPELINE"
-    buildspec = file("${path.module}/../buildspec.yml")
-  }
-
-  depends_on = [aws_iam_role_policy.codebuild_policy]
-
-  tags = {
-    Name        = "${var.project_name}-codebuild"
-    Environment = var.environment
-  }
-}
-
-# AWS-native CI/CD pipeline
-resource "aws_s3_bucket" "pipeline_artifacts" {
-  bucket = "${var.project_name}-pipeline-artifacts-${var.environment}-${data.aws_caller_identity.current.account_id}"
-
-  tags = {
-    Name        = "${var.project_name}-pipeline-artifacts"
-    Environment = var.environment
-  }
-}
-
-resource "aws_s3_bucket_versioning" "pipeline_artifacts_versioning" {
-  bucket = aws_s3_bucket.pipeline_artifacts.id
-
-  versioning_configuration {
-    status = "Enabled"
-  }
-}
-
-resource "aws_s3_bucket_server_side_encryption_configuration" "pipeline_artifacts_encryption" {
-  bucket = aws_s3_bucket.pipeline_artifacts.id
-
-  rule {
-    apply_server_side_encryption_by_default {
-      kms_master_key_id = aws_kms_key.hospital_key.arn
-      sse_algorithm     = "aws:kms"
-    }
-  }
-}
-
-resource "aws_s3_bucket_public_access_block" "pipeline_artifacts_pab" {
-  bucket                  = aws_s3_bucket.pipeline_artifacts.id
-  block_public_acls       = true
-  block_public_policy     = true
-  ignore_public_acls      = true
-  restrict_public_buckets = true
-}
-
-resource "aws_iam_role" "codepipeline_role" {
-  name = "${var.project_name}-codepipeline-role"
-
-  assume_role_policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [{
-      Action = "sts:AssumeRole"
-      Effect = "Allow"
-      Principal = {
-        Service = "codepipeline.amazonaws.com"
-      }
-    }]
-  })
-}
-
-resource "aws_iam_role_policy" "codepipeline_policy" {
-  name = "${var.project_name}-codepipeline-policy"
-  role = aws_iam_role.codepipeline_role.id
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Effect = "Allow"
-        Action = [
-          "s3:GetBucketVersioning",
-          "s3:GetObject",
-          "s3:GetObjectVersion",
-          "s3:PutObject"
-        ]
-        Resource = [
-          aws_s3_bucket.pipeline_artifacts.arn,
-          "${aws_s3_bucket.pipeline_artifacts.arn}/*"
-        ]
-      },
-      {
-        Effect = "Allow"
-        Action = [
-          "kms:Decrypt",
-          "kms:Encrypt",
-          "kms:GenerateDataKey",
-          "kms:DescribeKey"
-        ]
-        Resource = aws_kms_key.hospital_key.arn
-      },
-      {
-        Effect = "Allow"
-        Action = [
-          "codecommit:CancelUploadArchive",
-          "codecommit:GetBranch",
-          "codecommit:GetCommit",
-          "codecommit:GetRepository",
-          "codecommit:GetUploadArchiveStatus",
-          "codecommit:UploadArchive"
-        ]
-        Resource = aws_codecommit_repository.hospital_repo.arn
-      },
-      {
-        Effect = "Allow"
-        Action = [
-          "codebuild:BatchGetBuilds",
-          "codebuild:StartBuild"
-        ]
-        Resource = aws_codebuild_project.docker_build.arn
-      }
-    ]
-  })
-}
-
-resource "aws_codepipeline" "hospital_pipeline" {
-  name     = "${var.project_name}-pipeline"
-  role_arn = aws_iam_role.codepipeline_role.arn
-
-  artifact_store {
-    location = aws_s3_bucket.pipeline_artifacts.bucket
-    type     = "S3"
-
-    encryption_key {
-      id   = aws_kms_key.hospital_key.arn
-      type = "KMS"
-    }
-  }
-
-  stage {
-    name = "Source"
-
-    action {
-      name             = "CodeCommitSource"
-      category         = "Source"
-      owner            = "AWS"
-      provider         = "CodeCommit"
-      version          = "1"
-      output_artifacts = ["source_output"]
-
-      configuration = {
-        RepositoryName       = aws_codecommit_repository.hospital_repo.repository_name
-        BranchName           = var.codecommit_branch
-        PollForSourceChanges = "false"
-      }
-    }
-  }
-
-  stage {
-    name = "BuildAndDeploy"
-
-    action {
-      name             = "DockerBuildEcsDeploy"
-      category         = "Build"
-      owner            = "AWS"
-      provider         = "CodeBuild"
-      version          = "1"
-      input_artifacts  = ["source_output"]
-
-      configuration = {
-        ProjectName = aws_codebuild_project.docker_build.name
-      }
-    }
-  }
-
-  depends_on = [aws_iam_role_policy.codepipeline_policy]
-
-  tags = {
-    Name        = "${var.project_name}-pipeline"
-    Environment = var.environment
-  }
-}
-
-resource "aws_iam_role" "codepipeline_events_role" {
-  name = "${var.project_name}-codepipeline-events-role"
-
-  assume_role_policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [{
-      Action = "sts:AssumeRole"
-      Effect = "Allow"
-      Principal = {
-        Service = "events.amazonaws.com"
-      }
-    }]
-  })
-}
-
-resource "aws_iam_role_policy" "codepipeline_events_policy" {
-  name = "${var.project_name}-codepipeline-events-policy"
-  role = aws_iam_role.codepipeline_events_role.id
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Effect = "Allow"
-        Action = [
-          "codepipeline:StartPipelineExecution"
-        ]
-        Resource = aws_codepipeline.hospital_pipeline.arn
-      }
-    ]
-  })
-}
-
-resource "aws_cloudwatch_event_rule" "codecommit_change" {
-  name        = "${var.project_name}-codecommit-change"
-  description = "Start the AWS-native pipeline when the CodeCommit branch changes"
-
-  event_pattern = jsonencode({
-    source        = ["aws.codecommit"]
-    "detail-type" = ["CodeCommit Repository State Change"]
-    resources     = [aws_codecommit_repository.hospital_repo.arn]
-    detail = {
-      event         = ["referenceCreated", "referenceUpdated"]
-      referenceType = ["branch"]
-      referenceName = [var.codecommit_branch]
-    }
-  })
-}
-
-resource "aws_cloudwatch_event_target" "codepipeline" {
-  rule      = aws_cloudwatch_event_rule.codecommit_change.name
-  target_id = "${var.project_name}-pipeline"
-  arn       = aws_codepipeline.hospital_pipeline.arn
-  role_arn  = aws_iam_role.codepipeline_events_role.arn
-
-  depends_on = [aws_iam_role_policy.codepipeline_events_policy]
-}
-
 # Secrets Manager
 resource "aws_secretsmanager_secret" "secret_key" {
   name       = "${var.project_name}/secret-key"
@@ -1173,7 +774,7 @@ resource "aws_appautoscaling_policy" "cpu_scaling_policy" {
 # S3 Bucket for Static Assets
 resource "aws_s3_bucket" "static_assets" {
   bucket = "${var.project_name}-static-assets-${var.environment}-${data.aws_caller_identity.current.account_id}"
-  
+
   tags = {
     Name        = "${var.project_name}-static-assets"
     Environment = var.environment
@@ -1199,7 +800,7 @@ resource "aws_s3_bucket_versioning" "static_assets_versioning" {
 
 resource "aws_s3_bucket_public_access_block" "static_assets_block" {
   bucket = aws_s3_bucket.static_assets.id
-  
+
   block_public_acls       = true
   block_public_policy     = true
   ignore_public_acls      = true

@@ -23,6 +23,13 @@ pipeline {
                     . venv/bin/activate
                     python -m pip install --upgrade pip
                     pip install -r requirements.txt
+                    if [ -d tests ]; then
+                        echo "tests" > .test_dir
+                    elif [ -d tests.bak ]; then
+                        echo "tests.bak" > .test_dir
+                    else
+                        echo "tests" > .test_dir
+                    fi
                 '''
             }
         }
@@ -33,8 +40,9 @@ pipeline {
                     steps {
                         sh '''
                             . venv/bin/activate
-                            flake8 app/ tests/ --max-line-length=120 --exclude=venv,migrations
-                            black --check app/ tests/
+                            TEST_DIR=$(cat .test_dir)
+                            flake8 app/ "$TEST_DIR"/ --max-line-length=120 --exclude=venv,migrations
+                            black --check app/ "$TEST_DIR"/
                         '''
                     }
                 }
@@ -44,7 +52,8 @@ pipeline {
                         sh '''
                             . venv/bin/activate
                             export FLASK_ENV=testing
-                            pytest tests/ --cov=app --cov-report=xml --junitxml=test-results.xml
+                            TEST_DIR=$(cat .test_dir)
+                            pytest "$TEST_DIR"/ --cov=app --cov-report=xml --junitxml=test-results.xml
                         '''
                     }
                     post {

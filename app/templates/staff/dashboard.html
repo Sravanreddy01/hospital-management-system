@@ -6,17 +6,18 @@
 <div class="container py-5">
     <div class="row mb-4">
         <div class="col-12">
+            <span class="badge bg-warning text-dark mb-2">Staff Portal</span>
             <h1 class="mb-1">
                 <i class="fas fa-briefcase-medical me-2 text-primary"></i>
                 Staff Dashboard
             </h1>
-            <p class="lead text-muted">Welcome, {{ current_user.first_name }} {{ current_user.last_name }} &mdash; Front Desk</p>
+            <p class="lead text-muted mb-0">Welcome, {{ current_user.first_name }} {{ current_user.last_name }} — manage patients, appointments, and attendance</p>
         </div>
     </div>
 
     <!-- Quick Stats -->
     <div class="row mb-4">
-        <div class="col-md-4 mb-4">
+        <div class="col-md-3 mb-4">
             <div class="card stats-card bg-blue h-100">
                 <div class="card-body text-center py-4">
                     <i class="fas fa-calendar-day fa-3x mb-3"></i>
@@ -25,7 +26,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-md-4 mb-4">
+        <div class="col-md-3 mb-4">
             <div class="card stats-card bg-green h-100">
                 <div class="card-body text-center py-4">
                     <i class="fas fa-user-injured fa-3x mb-3"></i>
@@ -34,12 +35,21 @@
                 </div>
             </div>
         </div>
-        <div class="col-md-4 mb-4">
+        <div class="col-md-3 mb-4">
             <div class="card stats-card bg-orange h-100">
                 <div class="card-body text-center py-4">
                     <i class="fas fa-clock fa-3x mb-3"></i>
                     <h2 class="fw-bold">{{ pending_appointments }}</h2>
                     <p class="mb-0 fw-semibold">Pending Approvals</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-4">
+            <div class="card stats-card bg-red h-100">
+                <div class="card-body text-center py-4">
+                    <i class="fas fa-user-check fa-3x mb-3"></i>
+                    <h2 class="fw-bold">{{ checked_in_today }}/{{ total_staff }}</h2>
+                    <p class="mb-0 fw-semibold">Staff Attendance Today</p>
                 </div>
             </div>
         </div>
@@ -73,10 +83,13 @@
                             </a>
                         </div>
                         <div class="col-md-3">
-                            <a href="{{ url_for('auth.logout') }}" class="btn btn-outline-danger w-100 py-3">
-                                <i class="fas fa-sign-out-alt fa-2x d-block mb-2"></i>
-                                Logout
-                            </a>
+                            <form method="POST" action="{{ url_for('staff.check_in') }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-warning w-100 py-3">
+                                    <i class="fas fa-fingerprint fa-2x d-block mb-2"></i>
+                                    Mark Attendance
+                                </button>
+                            </form>
                         </div>
                     </div>
                 </div>

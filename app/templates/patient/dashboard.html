@@ -5,9 +5,18 @@
 {% block content %}
 <div class="container py-5">
     <div class="row">
-        <div class="col-12">
-            <h1 class="mb-4">Welcome, {{ current_user.first_name }} {{ current_user.last_name }}</h1>
-            <p class="lead">Patient ID: {{ current_user.patient.medical_record_number }}</p>
+        <div class="col-12 d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+                <span class="badge bg-primary mb-2">Patient Portal</span>
+                <h1 class="mb-2">Welcome, {{ current_user.first_name }} {{ current_user.last_name }}</h1>
+                <p class="lead mb-0">Patient ID: {{ current_user.patient.medical_record_number }}</p>
+            </div>
+            <div class="d-flex gap-2 flex-wrap">
+                <a href="{{ url_for('patient.appointments') }}" class="btn btn-outline-primary">My Appointments</a>
+                <a href="{{ url_for('patient.prescriptions') }}" class="btn btn-outline-success">My Medications</a>
+                <a href="{{ url_for('patient.medical_records') }}" class="btn btn-outline-info">Medical Records</a>
+                <a href="{{ url_for('patient.billing') }}" class="btn btn-outline-danger">My Bills</a>
+            </div>
         </div>
     </div>
     
@@ -87,7 +96,7 @@
                                                 </span>
                                             </td>
                                             <td>
-                                                <a href="{{ url_for('patient.view_appointment', id=appointment.id) }}" class="btn btn-sm btn-outline-primary">View</a>
+                                                <a href="{{ url_for('appointment.detail', appointment_id=appointment.id) }}" class="btn btn-sm btn-outline-primary">View</a>
                                             </td>
                                         </tr>
                                     {% endfor %}
@@ -129,7 +138,7 @@
                                             <td>Dr. {{ record.doctor.user.first_name }} {{ record.doctor.user.last_name }}</td>
                                             <td>{{ record.diagnosis[:50] }}{% if record.diagnosis|length > 50 %}...{% endif %}</td>
                                             <td>
-                                                <a href="{{ url_for('patient.view_medical_record', id=record.id) }}" class="btn btn-sm btn-outline-primary">View</a>
+                                                <a href="{{ url_for('patient.medical_records') }}" class="btn btn-sm btn-outline-primary">View</a>
                                             </td>
                                         </tr>
                                     {% endfor %}
@@ -144,6 +153,46 @@
         </div>
     </div>
     
+    <!-- Unpaid Bills -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h3 class="mb-0">Unpaid Bills</h3>
+                    <a href="{{ url_for('patient.billing') }}" class="btn btn-primary btn-sm">View All</a>
+                </div>
+                <div class="card-body">
+                    {% if unpaid_bills %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Bill #</th>
+                                        <th>Amount</th>
+                                        <th>Status</th>
+                                        <th>Due Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for bill in unpaid_bills[:5] %}
+                                        <tr>
+                                            <td>{{ bill.bill_number }}</td>
+                                            <td>{{ bill.net_amount }}</td>
+                                            <td><span class="badge bg-warning text-dark">{{ bill.status|title }}</span></td>
+                                            <td>{{ bill.due_at.strftime('%Y-%m-%d') if bill.due_at else 'N/A' }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="text-center text-muted mb-0">No unpaid bills.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Active Prescriptions -->
     <div class="row">
         <div class="col-12">
@@ -169,13 +218,13 @@
                                 <tbody>
                                     {% for prescription in active_prescriptions[:5] %}
                                         <tr>
-                                            <td>{{ prescription.medicine.name if prescription.medicine else 'N/A' }}</td>
+                                            <td>{{ prescription.dosage }} ({{ prescription.frequency }})</td>
                                             <td>{{ prescription.dosage }}</td>
                                             <td>{{ prescription.frequency }}</td>
                                             <td>{{ prescription.duration }}</td>
                                             <td>{{ prescription.prescribed_at.strftime('%Y-%m-%d') }}</td>
                                             <td>
-                                                <a href="{{ url_for('patient.view_prescription', id=prescription.id) }}" class="btn btn-sm btn-outline-primary">View</a>
+                                                <a href="{{ url_for('patient.prescriptions') }}" class="btn btn-sm btn-outline-primary">View</a>
                                             </td>
                                         </tr>
                                     {% endfor %}

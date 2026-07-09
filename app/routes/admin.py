@@ -8,7 +8,7 @@ inventory, rooms, reports, settings, and activity logs.
 
 from flask import Blueprint, render_template
 from flask_login import login_required
-from app.models import ActivityLog, Appointment, Department, Doctor, Patient, Role, User
+from app.models import ActivityLog, Appointment, Department, Doctor, Patient, Role, User, Staff, Bill, Prescription
 from app.utils.decorators import admin_required
 
 admin_bp = Blueprint('admin', __name__)
@@ -26,6 +26,10 @@ def dashboard():
         for department in departments
     ]
 
+    total_staff = Staff.query.filter_by(is_active=True).count()
+    pending_bills = Bill.query.filter(Bill.status.in_(('pending', 'partially_paid'))).count()
+    active_prescriptions = Prescription.query.filter_by(status='active').count()
+
     return render_template(
         'admin/dashboard.html',
         title='Admin Dashboard',
@@ -33,6 +37,9 @@ def dashboard():
         total_patients=Patient.query.count(),
         total_doctors=Doctor.query.count(),
         total_appointments=Appointment.query.count(),
+        total_staff=total_staff,
+        pending_bills=pending_bills,
+        active_prescriptions=active_prescriptions,
         patient_count=User.query.filter_by(role_id=roles.get('patient')).count() if roles.get('patient') else 0,
         doctor_count=User.query.filter_by(role_id=roles.get('doctor')).count() if roles.get('doctor') else 0,
         admin_count=User.query.filter_by(role_id=roles.get('admin')).count() if roles.get('admin') else 0,

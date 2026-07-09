@@ -240,6 +240,8 @@ docker-compose down
 
 ## CI/CD Pipeline
 
+CI/CD is handled by **GitHub Actions** (primary) and **Jenkins on EC2** (optional). AWS CodeCommit, CodeBuild, and CodePipeline are not used in this project.
+
 ### GitHub Actions Pipeline
 
 GitHub Actions is the primary CI/CD workflow:

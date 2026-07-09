@@ -12,19 +12,21 @@ This project is configured to use AWS services for the production DevOps workflo
 - Docker registry: Amazon ECR with scan-on-push
 - Docker runtime: Amazon ECS Fargate
 - Jenkins: Jenkins installed on an Amazon EC2 instance with an IAM instance profile
-- Database: Amazon Aurora MySQL through RDS
-- Static assets: Amazon S3 behind CloudFront
-- CDN: Amazon CloudFront
-- DNS: Amazon Route 53
-- SSL: AWS Certificate Manager
-- Edge protection: AWS WAF managed rule groups
+- Database: Amazon RDS MySQL
+- Static assets: Amazon S3
+- CDN: CloudFront (optional; currently disabled in Terraform)
+- DNS: Route 53 (optional; currently disabled in Terraform)
+- SSL: ACM (optional; currently disabled in Terraform)
+- Edge protection: WAF (optional; currently disabled in Terraform)
 - Secrets: AWS Secrets Manager with AWS KMS encryption
-- Security and audit: GuardDuty, Security Hub, CloudTrail, AWS Config, Systems Manager
+- Security and audit: CloudTrail, AWS Config, Systems Manager (GuardDuty/Security Hub optional)
 - Logs and metrics: Amazon CloudWatch
 
 AWS does not provide a native managed Jenkins service. In this project, Jenkins runs on AWS EC2, uses AWS IAM role credentials, and deploys to AWS without storing AWS access keys inside Jenkins.
 
 ## CI/CD Flow
+
+This project uses **GitHub Actions** and **Jenkins on EC2** for CI/CD. It does **not** use AWS CodeCommit, CodeBuild, or CodePipeline.
 
 ```mermaid
 flowchart LR
@@ -79,4 +81,5 @@ Do not write access keys to Terraform files, workflow YAML, `.env` files, or doc
 - SSH is not opened for Jenkins; use AWS Systems Manager Session Manager for instance access.
 - CloudFront does not cache dynamic Flask pages and forwards cookies, so login/session flows can work through the CDN.
 - `/static/*` is cached aggressively through S3 and CloudFront.
-- CloudTrail, GuardDuty, Security Hub, AWS Config, WAF, KMS, and Secrets Manager are enabled in Terraform.
+- CloudTrail, AWS Config, KMS, and Secrets Manager are enabled in Terraform.
+- GuardDuty, Security Hub, CloudFront, Route 53, ACM, and WAF are scaffolded as optional resources and commented out by default.
