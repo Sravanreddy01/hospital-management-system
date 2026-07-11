@@ -2,6 +2,22 @@
 
 A production-ready, enterprise-level Hospital Management System built with Flask, SQLAlchemy, and MySQL. Designed for multi-specialty hospitals with comprehensive patient management, doctor scheduling, appointment booking, medical records, billing, and administrative controls.
 
+## 🚀 Live Deployment
+
+The application is deployed on AWS and accessible at (live home page):
+**http://hospital-management-system-alb-936222026.ap-south-1.elb.amazonaws.com/home**
+
+## 📸 Screenshots
+
+Live screenshots from the running application (stored in the Images folder):
+
+![Home](Images/Screenshot%202026-07-11%20215153.png)
+![Dashboard](Images/Screenshot%202026-07-11%20215236.png)
+![Appointments](Images/Screenshot%202026-07-11%20215258.png)
+![Patients](Images/Screenshot%202026-07-11%20215437.png)
+![Billing](Images/Screenshot%202026-07-11%20215518.png)
+![Lab Reports](Images/Screenshot%202026-07-11%20215604.png)
+
 ## 🏥 Features
 
 ### Patient Module
